@@ -11,14 +11,27 @@ ensure_env() {
   fi
 }
 
+resolve_uv() {
+  if command -v uv >/dev/null 2>&1; then
+    UV_CMD=(uv)
+  elif command -v python >/dev/null 2>&1 && python -m uv --version >/dev/null 2>&1; then
+    UV_CMD=(python -m uv)
+  elif command -v python3 >/dev/null 2>&1 && python3 -m uv --version >/dev/null 2>&1; then
+    UV_CMD=(python3 -m uv)
+  else
+    echo "Error: uv is not installed (and 'python -m uv' unavailable)."
+    exit 1
+  fi
+}
+
 start_dev() {
   ensure_env
-  command -v uv >/dev/null 2>&1 || { echo "Error: uv is not installed."; exit 1; }
+  resolve_uv
   command -v npm >/dev/null 2>&1 || { echo "Error: npm is not installed."; exit 1; }
 
   if [[ ! -d "$ROOT_DIR/api/.venv" ]]; then
     echo "Setting up API environment..."
-    (cd "$ROOT_DIR/api" && uv sync --dev)
+    (cd "$ROOT_DIR/api" && "${UV_CMD[@]}" sync --dev)
   fi
 
   if [[ ! -d "$ROOT_DIR/UI/node_modules" ]]; then
@@ -35,7 +48,7 @@ start_dev() {
   trap cleanup EXIT INT TERM
 
   echo "Starting API on http://localhost:8000 ..."
-  (cd "$ROOT_DIR/api" && exec uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000) &
+  (cd "$ROOT_DIR/api" && exec "${UV_CMD[@]}" run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000) &
   API_PID=$!
 
   echo "Starting UI on http://localhost:5173 ..."
