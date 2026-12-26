@@ -1,5 +1,7 @@
 site_name: Invento
 site_description: Home Electronics Lab Inventory Management System
+docs_dir: .
+site_dir: ../site
 theme:
   name: material
   palette:
