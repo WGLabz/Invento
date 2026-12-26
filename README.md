@@ -6,10 +6,10 @@
 
 [![CI](https://github.com/WGLabz/Invento/actions/workflows/ci.yml/badge.svg)](https://github.com/WGLabz/Invento/actions/workflows/ci.yml)
 [![Release](https://github.com/WGLabz/Invento/actions/workflows/release.yml/badge.svg)](https://github.com/WGLabz/Invento/actions/workflows/release.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/WGLabz/Invento?style=flat-square&color=09090B)](https://github.com/WGLabz/Invento/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/WGLabz/Invento?style=flat-square&color=09090B)](https://github.com/WGLabz/Invento/stargazers)
-[![GitHub Issues](https://img.shields.io/github/issues/WGLabz/Invento?style=flat-square&color=09090B)](https://github.com/WGLabz/Invento/issues)
-[![Last Commit](https://img.shields.io/github/last-commit/WGLabz/Invento?style=flat-square&color=09090B)](https://github.com/WGLabz/Invento/commits)
+[![Version](https://img.shields.io/badge/release-v0.2.0-09090B?style=flat-square)](https://github.com/WGLabz/Invento/releases)
+[![MCP](https://img.shields.io/badge/MCP-20_tools-09090B?style=flat-square)](docs/reference/api.md)
+[![Docs](https://img.shields.io/badge/docs-Read_the_Docs-09090B?style=flat-square)](docs/index.md)
+[![Arch](https://img.shields.io/badge/docker-amd64_%7C_arm64-09090B?style=flat-square)](docker/docker-compose.yml)
 
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
 ![Vuetify](https://img.shields.io/badge/Vuetify-3.7-1867C0?style=for-the-badge&logo=vuetify&logoColor=white)
