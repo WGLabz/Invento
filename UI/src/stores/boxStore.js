@@ -21,9 +21,8 @@ export const useBoxStore = defineStore("box", () => {
     error.value = null;
     try {
       const response = await boxService.getBoxes(params);
-      boxes.value = response[0].items || [];
-      // totalItems.value = response.data.total || 0
-      // Fetch metadata after boxes load for consistency
+      boxes.value = Array.isArray(response) ? response : response?.items || [];
+      totalItems.value = Array.isArray(response) ? response.length : response?.total ?? boxes.value.length;
       await fetchBoxesMeta();
     } catch (err) {
       error.value = err;
@@ -64,12 +63,12 @@ export const useBoxStore = defineStore("box", () => {
   const fetchBoxesMeta = async () => {
     try {
       const response = await boxService.getBoxesMeta();
-      const meta = response[0] || {};
-      totalBoxes.value = meta.totalBoxes || 0;
-      activeBoxes.value = meta.activeBoxes || 0;
-      emptyBoxes.value = meta.emptyBoxes || 0;
-      totalComponents.value = meta.totalComponents || 0;
-      recentAdditions.value = meta.recentAdditions || 0;
+      const meta = Array.isArray(response) ? response[0] || {} : response || {};
+      totalBoxes.value = meta.total_boxes ?? meta.totalBoxes ?? 0;
+      activeBoxes.value = meta.used_boxes ?? meta.activeBoxes ?? 0;
+      emptyBoxes.value = meta.empty_boxes ?? meta.emptyBoxes ?? 0;
+      totalComponents.value = meta.total_components ?? meta.totalComponents ?? 0;
+      recentAdditions.value = meta.recent_additions ?? meta.recentAdditions ?? 0;
     } catch {
       // Can optionally reset metadata on failure
       totalBoxes.value = 0;

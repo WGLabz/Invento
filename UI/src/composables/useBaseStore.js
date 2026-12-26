@@ -14,50 +14,41 @@ export function useBaseStore(storeName, apiService, options = {}) {
     pluralItemName = 'items'
   } = options
 
-  // State
   const items = ref([])
   const loading = ref(false)
   const error = ref(null)
   const lastFetched = ref(null)
-  
-  // Pagination state
+
   const totalItems = ref(0)
   const itemsPerPage = ref(defaultItemsPerPage)
   const currentPage = ref(1)
   const search = ref('')
 
-  // Getters
   const isCacheValid = computed(() => {
     if (!lastFetched.value) return false
     return Date.now() - lastFetched.value < cacheTimeout
   })
 
-  // Generic fetch function
+  const getItemId = (item) => item?.component_id ?? item?.id
+
   async function fetchItems(fetchOptions = {}, forceRefresh = false) {
-    const { 
-      page = 1, 
-      itemsPerPage: perPage = defaultItemsPerPage, 
-      sortBy = [], 
-      search: searchTerm = '' 
+    const {
+      page = 1,
+      itemsPerPage: perPage = defaultItemsPerPage,
+      search: searchTerm = ''
     } = fetchOptions
 
-    // Check cache validity
-    if (!forceRefresh && isCacheValid.value && !searchTerm && page === currentPage.value) {
+    if (!forceRefresh && isCacheValid.value && !searchTerm && page === currentPage.value && perPage === itemsPerPage.value) {
       return { items: items.value, total: totalItems.value }
     }
 
     const params = {
-      pageNo: page,
-      pageSize: perPage,
+      page,
+      page_size: Math.min(Math.max(Number(perPage) || defaultItemsPerPage, 1), 200),
     }
 
     if (searchTerm) {
       params.search = searchTerm
-    }
-
-    if (sortBy.length > 0) {
-      params.sortBy = sortBy[0].key
-      params.sortOrder = sortBy[0].order
     }
 
     loading.value = true
@@ -65,24 +56,23 @@ export function useBaseStore(storeName, apiService, options = {}) {
 
     try {
       const data = await apiService.getItems(params)
-      
-      // Handle different response formats
+
       if (Array.isArray(data)) {
         items.value = data
-        totalItems.value = data[0].totalitems
+        totalItems.value = data[0]?.totalitems ?? data.length
       } else {
-        items.value = data.items || data.data || []
-        totalItems.value = data.total || data.totalCount || items.value.length
+        items.value = data?.items || data?.data || []
+        totalItems.value = data?.total ?? data?.totalCount ?? items.value.length
       }
-      
+
       currentPage.value = page
       itemsPerPage.value = perPage
       search.value = searchTerm
       lastFetched.value = Date.now()
-      
+
       return { items: items.value, total: totalItems.value }
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || `Failed to fetch ${pluralItemName}`
+      const errorMessage = err.response?.data?.detail || err.response?.data?.message || err.message || `Failed to fetch ${pluralItemName}`
       error.value = errorMessage
       console.error(`[${storeName}] Fetch error:`, err)
       throw new Error(errorMessage)
@@ -91,7 +81,6 @@ export function useBaseStore(storeName, apiService, options = {}) {
     }
   }
 
-  // Create item
   async function createItem(itemData) {
     loading.value = true
     error.value = null
@@ -103,7 +92,7 @@ export function useBaseStore(storeName, apiService, options = {}) {
       lastFetched.value = Date.now()
       return newItem
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || `Failed to create ${itemName}`
+      const errorMessage = err.response?.data?.detail || err.response?.data?.message || err.message || `Failed to create ${itemName}`
       error.value = errorMessage
       console.error(`[${storeName}] Create error:`, err)
       throw new Error(errorMessage)
@@ -112,21 +101,20 @@ export function useBaseStore(storeName, apiService, options = {}) {
     }
   }
 
-  // Update item
   async function updateItem(id, itemData) {
     loading.value = true
     error.value = null
 
     try {
       const updatedItem = await apiService.updateItem(id, itemData)
-      const index = items.value.findIndex(item => item.id === id)
+      const index = items.value.findIndex(item => getItemId(item) === id)
       if (index !== -1) {
         items.value[index] = updatedItem
       }
       lastFetched.value = Date.now()
       return updatedItem
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || `Failed to update ${itemName}`
+      const errorMessage = err.response?.data?.detail || err.response?.data?.message || err.message || `Failed to update ${itemName}`
       error.value = errorMessage
       console.error(`[${storeName}] Update error:`, err)
       throw new Error(errorMessage)
@@ -135,18 +123,17 @@ export function useBaseStore(storeName, apiService, options = {}) {
     }
   }
 
-  // Delete item
   async function deleteItem(id) {
     loading.value = true
     error.value = null
 
     try {
       await apiService.deleteItem(id)
-      items.value = items.value.filter(item => item.id !== id)
-      totalItems.value--
+      items.value = items.value.filter(item => getItemId(item) !== id)
+      totalItems.value = Math.max(0, totalItems.value - 1)
       lastFetched.value = Date.now()
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || `Failed to delete ${itemName}`
+      const errorMessage = err.response?.data?.detail || err.response?.data?.message || err.message || `Failed to delete ${itemName}`
       error.value = errorMessage
       console.error(`[${storeName}] Delete error:`, err)
       throw new Error(errorMessage)
@@ -155,7 +142,6 @@ export function useBaseStore(storeName, apiService, options = {}) {
     }
   }
 
-  // Clear cache
   function clearCache() {
     items.value = []
     totalItems.value = 0
@@ -165,7 +151,6 @@ export function useBaseStore(storeName, apiService, options = {}) {
   }
 
   return {
-    // State
     items,
     loading,
     error,
@@ -173,11 +158,7 @@ export function useBaseStore(storeName, apiService, options = {}) {
     itemsPerPage,
     currentPage,
     search,
-    
-    // Getters
     isCacheValid,
-    
-    // Actions
     fetchItems,
     createItem,
     updateItem,

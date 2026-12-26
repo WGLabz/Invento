@@ -44,12 +44,17 @@ export const useStockStore = defineStore("stock", () => {
 
   const fetchStockGist = async () => {
     const res = await stockServiceAdapter.getGist();
-    stockGist.value = res[0];
+    stockGist.value = Array.isArray(res) ? res[0] : res;
+  };
+
+  const fetchStockById = async (componentId) => {
+    const res = await stockService.getStockById(componentId);
+    return Array.isArray(res) ? res[0] : res;
   };
 
   const allComponents = async () => {
     const res = await stockService.getAllComponents();
-    return res;
+    return Array.isArray(res) ? res : res?.items || [];
   };
 
   const fetchPurchaseHistory = async (componentId) => {
@@ -189,7 +194,17 @@ export const useStockStore = defineStore("stock", () => {
     clearCache: baseStore.clearCache,
     stockGist,
     fetchStockGist,
+    fetchStockById,
     allComponents,
+    purchaseHistory,
+    purchaseHistoryLoading,
+    purchaseHistoryError,
+    projectUsage,
+    projectUsageLoading,
+    projectUsageError,
+    generalUsage,
+    generalUsageLoading,
+    generalUsageError,
     fetchPurchaseHistory,
     fetchProjectUsage,
     fetchGeneralUsage,

@@ -15,8 +15,8 @@ export const useVendorStore = defineStore("vendor", () => {
     error.value = null;
     try {
       const response = await vendorService.getVendors(params);
-      vendors.value = response || [];
-      totalItems.value = response || 0;
+      vendors.value = Array.isArray(response) ? response : response?.items || [];
+      totalItems.value = Array.isArray(response) ? response.length : response?.total ?? vendors.value.length;
       await fetchVendorsMeta();
     } catch (err) {
       error.value = err;
@@ -28,8 +28,9 @@ export const useVendorStore = defineStore("vendor", () => {
   const fetchVendorsMeta = async () => {
     try {
       const response = await vendorService.getVendorsMeta();
-      const meta = response[0] || {};
-      totalVendors.value = meta.summary.totalVendors || 0;
+      const meta = Array.isArray(response) ? response[0] || {} : response || {};
+      const summary = meta.summary || meta;
+      totalVendors.value = summary.total_vendors ?? summary.totalVendors ?? 0;
       return meta;
     } catch {
       totalVendors.value = 0;
@@ -37,8 +38,8 @@ export const useVendorStore = defineStore("vendor", () => {
   };
 
   const allVendors = async () => {
-    const res = await vendorService.getVendors();
-    return res;
+    const res = await vendorService.getVendors({ page_size: 200 });
+    return Array.isArray(res) ? res : res?.items || [];
   };
 
   const createVendor = async (vendorData) => {

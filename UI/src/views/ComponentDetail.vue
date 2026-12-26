@@ -271,7 +271,7 @@
             </v-card-text>
 
             <!-- Project Usage List -->
-            <v-card-text v-else-if="projectUsage && projectUsage[0].component_id" class="pa-0">
+            <v-card-text v-else-if="projectUsage && projectUsage.length > 0" class="pa-0">
               <v-list lines="three">
                 <v-list-item v-for="(item, index) in projectUsage" :key="`${item.project_id}-${item.date}`">
                   <template #prepend>
@@ -344,7 +344,7 @@
 
             <!-- General Usage List -->
 
-            <v-card-text v-else-if="generalUsage && generalUsage[0].component_id > 0" class="pa-0">
+            <v-card-text v-else-if="generalUsage && generalUsage.length > 0" class="pa-0">
               <v-list lines="two">
                 <v-list-item v-for="(item, index) in generalUsage" :key="item.usage_id">
                   <template #prepend>
@@ -395,7 +395,7 @@
               <div class="info-list">
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Product ID</div>
-                  <div class="info-value font-weight-medium">#{{ stock.id }}</div>
+                  <div class="info-value font-weight-medium">#{{ stock.component_id ?? stock.id }}</div>
                 </div>
 
 
@@ -654,12 +654,12 @@ const uploadImage = async () => {
         if (imageExt === 'jpeg') imageExt = 'jpg'  // Normalize
 
         const updateData = {
-          image_content: base64Content,
-          image_type: imageExt,  // Just "png", "jpg", "webp"
+          image_content_base64: base64Content,
+          image_type: imageExt,
           imaeg_name: selectedImage.value.name
         }
 
-        await stockStore.updateComponent(stock.value.id, updateData)
+        await stockStore.updateComponent(stock.value.component_id ?? stock.value.id, updateData)
 
         // Update local stock
         stock.value.image_content = base64Content
@@ -757,7 +757,7 @@ const saveField = async (field) => {
     saving.value = true
     const updateData = { [field]: editForm.value[field] }
 
-    await stockStore.updateComponent(stock.value.id, updateData)
+    await stockStore.updateComponent(stock.value.component_id ?? stock.value.id, updateData)
 
     // Update local stock object
     stock.value[field] = editForm.value[field]
@@ -787,34 +787,37 @@ onMounted(async () => {
   const stockId = parseInt(route.params.id)
 
   try {
-    // Load categories and boxes
     await Promise.all([
       categoryStore.allCategories(),
       boxStore.fetchBoxes({
         page: 1,
-        pageSize: 10000000
+        page_size: 200
       })
     ])
 
-    const existingStock = stockStore.stocks.find((s) => s.id === stockId)
+    const existingStock = stockStore.stocks.find(
+      (s) => (s.component_id ?? s.id) === stockId
+    )
 
     if (existingStock) {
       stock.value = existingStock
     } else {
-      await stockStore.fetchStocks({ page: 1, itemsPerPage: 100 })
-      stock.value = stockStore.stocks.find((s) => s.id === stockId)
-
-      if (!stock.value) {
-        error.value = 'Stock item not found'
-      }
+      stock.value = await stockStore.fetchStockById(stockId)
     }
 
-    // Load purchase history after stock is loaded
-    if (stockId) {
-      purchaseHistory.value = await stockStore.fetchPurchaseHistory(stockId)
-      projectUsage.value = await stockStore.fetchProjectUsage(stockId)
-      generalUsage.value = await stockStore.fetchGeneralUsage(stockId)
+    if (!stock.value) {
+      error.value = 'Stock item not found'
+      return
     }
+
+    const [ph, pu, gu] = await Promise.all([
+      stockStore.fetchPurchaseHistory(stockId),
+      stockStore.fetchProjectUsage(stockId),
+      stockStore.fetchGeneralUsage(stockId)
+    ])
+    purchaseHistory.value = ph || []
+    projectUsage.value = pu || []
+    generalUsage.value = gu || []
   } catch (err) {
     error.value = err.message || 'Failed to load stock details'
   } finally {

@@ -11,9 +11,20 @@ const apiClient = axios.create({
 // Request interceptor
 apiClient.interceptors.request.use(
   config => {
-    // Log requests in development
-    if (import.meta.env.VITE_ENABLE_CONSOLE_LOGS === 'true') {
-      // console.log('API Request:', config.method?.toUpperCase(), config.url)
+    if (config.params) {
+      const p = { ...config.params }
+      if ('pageNo' in p) {
+        p.page ??= p.pageNo
+        delete p.pageNo
+      }
+      if ('pageSize' in p) {
+        p.page_size ??= p.pageSize
+        delete p.pageSize
+      }
+      if ('page_size' in p) {
+        p.page_size = Math.min(Math.max(Number(p.page_size) || 25, 1), 200)
+      }
+      config.params = p
     }
     return config
   },

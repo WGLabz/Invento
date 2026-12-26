@@ -15,7 +15,8 @@ export const useOrderStore = defineStore("order", () => {
     loading.value = true;
     error.value = null;
     try {
-      orders.value = await orderService.getOrders(filters);
+      const response = await orderService.getOrders(filters);
+      orders.value = Array.isArray(response) ? response : response?.items || [];
     } catch (err) {
       error.value = err.message;
       throw err;

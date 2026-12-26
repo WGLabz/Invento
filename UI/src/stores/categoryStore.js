@@ -24,8 +24,8 @@ export const useCategoryStore = defineStore("category", () => {
     error.value = null;
     try {
       const response = await categoryService.getCategories(params);
-      categories.value = response || [];
-      totalItems.value = response.length || 0;
+      categories.value = Array.isArray(response) ? response : response?.items || [];
+      totalItems.value = Array.isArray(response) ? response.length : response?.total ?? categories.value.length;
       await fetchCategoryMetadata();
     } catch (err) {
       error.value = err;
@@ -37,23 +37,21 @@ export const useCategoryStore = defineStore("category", () => {
   const fetchCategoryMetadata = async () => {
     try {
       const response = await categoryService.getCategoryMetadata();
-      metadata.value = response[0];
-      console.log()
-      // Extract summary data
-      const summary = response[0].summary || {};
-      totalCategories.value = summary.totalCategories || 0;
-      activeCategories.value = summary.activeCategories || 0;
-      emptyCategories.value = summary.emptyCategories || 0;
-      totalComponents.value = summary.totalComponents || 0;
-      recentAdditions.value = summary.recentAdditions || 0;
-      
-      // Extract additional metadata
-      statistics.value = response[0].statistics || {};
-      timeline.value = response[0].timeline || {};
-      insights.value = response[0].insights || {};
-      
-      return response[0];
-    } catch (err) {
+      const meta = Array.isArray(response) ? response[0] || {} : response || {};
+      metadata.value = meta;
+      const summary = meta.summary || meta;
+      totalCategories.value = summary.total_categories ?? summary.totalCategories ?? 0;
+      activeCategories.value = summary.active_categories ?? summary.activeCategories ?? 0;
+      emptyCategories.value = summary.empty_categories ?? summary.emptyCategories ?? 0;
+      totalComponents.value = summary.total_components ?? summary.totalComponents ?? 0;
+      recentAdditions.value = summary.recent_additions ?? summary.recentAdditions ?? 0;
+
+      statistics.value = meta.statistics || {};
+      timeline.value = meta.timeline || {};
+      insights.value = meta.insights || {};
+
+      return meta;
+    } catch {
       // Reset metadata on error
       totalCategories.value = 0;
       activeCategories.value = 0;
@@ -68,8 +66,10 @@ export const useCategoryStore = defineStore("category", () => {
   };
 
   const allCategories = async () => {
-    const res = await categoryService.getCategories();
-    return res;
+    const res = await categoryService.getCategories({ page_size: 200 });
+    const items = Array.isArray(res) ? res : res?.items || [];
+    categories.value = items;
+    return items;
   };
 
   const createCategory = async (categoryData) => {

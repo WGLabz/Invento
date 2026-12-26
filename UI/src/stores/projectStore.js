@@ -26,8 +26,10 @@ export const useProjectStore = defineStore("project", () => {
     error.value = null;
     try {
       const response = await projectService.getProjects(params);
-      projects.value = response || [];
-      totalItems.value = response[0]?.total_records || 0;
+      projects.value = Array.isArray(response) ? response : response?.items || [];
+      totalItems.value = Array.isArray(response)
+        ? response[0]?.total_records ?? response.length
+        : response?.total ?? projects.value.length;
       await fetchProjectsMeta();
     } catch (err) {
       error.value = err.message || "Failed to fetch projects";
@@ -41,10 +43,10 @@ export const useProjectStore = defineStore("project", () => {
   const fetchProjectsMeta = async () => {
     try {
       const response = await projectService.getProjectsMeta();
-      const meta = response[0] || {};
-      totalProjects.value = meta.totalProjects || 0;
-      activeProjects.value = meta.activeProjects || 0;
-      completedProjects.value = meta.completedProjects || 0;
+      const meta = Array.isArray(response) ? response[0] || {} : response || {};
+      totalProjects.value = meta.total_projects ?? meta.totalProjects ?? 0;
+      activeProjects.value = meta.active_projects ?? meta.activeProjects ?? 0;
+      completedProjects.value = meta.completed_projects ?? meta.completedProjects ?? 0;
     } catch (err) {
       console.error("Error fetching project metadata:", err);
       totalProjects.value = 0;
@@ -59,17 +61,12 @@ export const useProjectStore = defineStore("project", () => {
     error.value = null;
     try {
       const response = await projectService.getProjectById(projectId);
-
-      let res = response[0];
-      // Check if response has success flag
-
-      if (res.success === false) {
+      const res = Array.isArray(response) ? response[0] : response;
+      if (res?.success === false) {
         throw new Error(res.message || "Project not found");
       }
-
-      // Store in currentProject for detail page use
-      currentProject.value = res.project || res;
-      return res.project;
+      currentProject.value = res?.project || res;
+      return currentProject.value;
     } catch (err) {
       error.value = err.message || "Failed to fetch project";
       currentProject.value = null;
@@ -85,16 +82,13 @@ export const useProjectStore = defineStore("project", () => {
     error.value = null;
     try {
       const response = await projectService.createProject(projectData);
-
-      // Check for success response
-      if (response.success && response.project) {
-        // Add to local state
-        projects.value.unshift(response.project);
+      const created = response?.project || response;
+      if (created) {
+        projects.value.unshift(created);
         totalItems.value++;
       }
-
-      await fetchProjectsMeta(); // Refresh metadata
-      return response;
+      await fetchProjectsMeta();
+      return created;
     } catch (err) {
       error.value = err.message || "Failed to create project";
       throw err;
@@ -112,26 +106,25 @@ export const useProjectStore = defineStore("project", () => {
         projectId,
         projectData
       );
+      const updated = response?.project || response;
 
-      // Update the project in the local state
       const index = projects.value.findIndex((p) => p.project_id === projectId);
-      if (index !== -1 && response.success && response.project) {
-        projects.value[index] = response.project;
+      if (index !== -1 && updated) {
+        projects.value[index] = updated;
       }
 
-      // Update currentProject if it's the same one being edited
       if (
         currentProject.value &&
         currentProject.value.project_id === projectId
       ) {
-        currentProject.value = response.project || {
+        currentProject.value = updated || {
           ...currentProject.value,
           ...projectData,
         };
       }
 
-      await fetchProjectsMeta(); // Refresh metadata
-      return response;
+      await fetchProjectsMeta();
+      return updated;
     } catch (err) {
       error.value = err.message || "Failed to update project";
       throw err;
@@ -326,52 +319,51 @@ export const useProjectStore = defineStore("project", () => {
   const fetchVideoByProjectId = async (projectId) => {
     try {
       const response = await projectService.getVideoByProjectId(projectId);
-
-      if (response[0].success) {
-        videoInfo.value = response[0].video;
+      if (Array.isArray(response)) {
+        videoInfo.value = response[0]?.success ? response[0].video : {};
       } else {
-        videoInfo.value = {};
+        videoInfo.value = response?.video || response || {};
       }
       return videoInfo.value;
     } catch (err) {
       console.error("Failed to fetch video info:", err);
       videoInfo.value = {};
-      throw err;
+      return videoInfo.value;
     }
   };
 
-  // Update video info for a project
   const updateVideo = async (projectId, updateData) => {
     try {
       const response = await projectService.updateVideo(projectId, updateData);
-      if (response.data?.success) {
-        videoInfo.value = response.data.video;
-      }
+      videoInfo.value = response?.data?.video || response?.video || response || videoInfo.value;
       return response;
     } catch (err) {
       console.error("Failed to update video info:", err);
       throw err;
     }
   };
+
   const fetchVideoStatusTimeline = async (projectId) => {
     try {
       const response = await projectService.getVideoTimeline(projectId);
-      return response[0].timeline || [];
+      if (Array.isArray(response)) {
+        return response[0]?.timeline ?? response;
+      }
+      return response?.timeline || [];
     } catch (error) {
-      console.error("Failed to fetch video status timelinef:", error);
+      console.error("Failed to fetch video status timeline:", error);
       return [];
     }
   };
 
-  // Update video info for a project
   const updateVideoStatus = async (videoId, updateData) => {
     try {
       const response = await projectService.updateVideoStatus(
         videoId,
         updateData
       );
-      if (response.data?.success) {
-        videoInfo.value = response.data.video;
+      if (response?.status) {
+        videoInfo.value = { ...videoInfo.value, status: response.status };
       }
       return response;
     } catch (err) {
@@ -400,11 +392,11 @@ export const useProjectStore = defineStore("project", () => {
   const fetchAvailableComponents = async () => {
     try {
       const response = await projectService.getAvailableComponents({
-        pageSize: 100000000,
-        pageNo: 1,
+        page_size: 200,
+        page: 1,
       });
-      availableComponents.value = response || [];
-      return response;
+      availableComponents.value = Array.isArray(response) ? response : response?.items || [];
+      return availableComponents.value;
     } catch (err) {
       errorComponents.value =
         err.message || "Failed to fetch available components";
