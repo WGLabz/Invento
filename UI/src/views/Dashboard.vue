@@ -264,7 +264,8 @@ onMounted(async () => {
 
 <style scoped>
 .dashboard-page {
-  max-width: 1400px;
+  width: 100%;
+  max-width: none;
 }
 
 .page-title {

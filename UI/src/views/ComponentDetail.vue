@@ -69,7 +69,6 @@
                     </v-chip>
 
                     <v-chip color="primary" size="small" variant="outlined">
-                      <v-icon size="16" class="mr-1">mdi-currency-inr</v-icon>
                       {{ formatCurrency(totalValue) }}
                     </v-chip>
                   </div>
@@ -475,11 +474,20 @@
                 @dragleave.prevent="isDragging = false" @drop.prevent="handleImageDrop"
                 :class="{ 'dragging': isDragging }">
                 <!-- Existing Image -->
-                <v-img v-if="stock.filename && !imagePreview" :src="stock.filename" :alt="stock.name" cover
-                  class="rounded-lg component-image" />
+                <img
+                  v-if="stock.filename && !imagePreview"
+                  :src="stock.filename"
+                  :alt="stock.name"
+                  class="rounded component-image"
+                />
 
                 <!-- Image Preview -->
-                <v-img v-else-if="imagePreview" :src="imagePreview" cover class="rounded-lg component-image" />
+                <img
+                  v-else-if="imagePreview"
+                  :src="imagePreview"
+                  alt="Preview"
+                  class="rounded component-image"
+                />
 
                 <!-- No Image Placeholder -->
                 <div v-else class="no-image-placeholder">

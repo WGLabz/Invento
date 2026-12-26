@@ -74,12 +74,8 @@
             <!-- Order Date -->
             <v-col cols="12" md="6">
               <v-text-field v-model="form.order_date" label="Purchase Date *" type="date"
-                :rules="[v => !!v || 'Date is required']" variant="outlined" density="comfortable"
-                :max="new Date().toISOString().split('T')[0]" hide-details="auto">
-                <template #prepend-inner>
-                  <v-icon size="20" color="primary">mdi-calendar</v-icon>
-                </template>
-              </v-text-field>
+                :rules="[v => !!v || 'Date is required']" variant="outlined" density="compact"
+                :max="new Date().toISOString().split('T')[0]" hide-details="auto" />
             </v-col>
           </v-row>
         </v-card-text>
@@ -170,23 +166,15 @@
               <!-- Unit Cost -->
               <v-col cols="6" md="2">
                 <v-text-field v-model.number="item.unit_cost" label="Unit Cost *" type="number" min="0" step="0.01"
-                  :rules="[v => v >= 0 || 'Cost must be >= 0']" variant="outlined" density="comfortable" prefix="₹"
-                  @input="calculateFromQuantityOrUnitCost(i)" hide-details="auto">
-                  <template #prepend-inner>
-                    <v-icon size="20" color="primary">mdi-currency-inr</v-icon>
-                  </template>
-                </v-text-field>
+                  :rules="[v => v >= 0 || 'Cost must be >= 0']" variant="outlined" density="compact" prefix="₹"
+                  @input="calculateFromQuantityOrUnitCost(i)" hide-details="auto" />
               </v-col>
 
               <!-- Total - Editable -->
               <v-col cols="9" md="2">
                 <v-text-field v-model.number="item.total" label="Total *" type="number" min="0" step="0.01"
-                  variant="outlined" density="comfortable" prefix="₹" @input="calculateFromTotal(i)"
-                  hide-details="auto">
-                  <template #prepend-inner>
-                    <v-icon size="20" color="success">mdi-calculator</v-icon>
-                  </template>
-                </v-text-field>
+                  variant="outlined" density="compact" prefix="₹" @input="calculateFromTotal(i)"
+                  hide-details="auto" />
               </v-col>
 
               <!-- Delete button -->
