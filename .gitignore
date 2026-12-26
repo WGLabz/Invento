@@ -45,3 +45,6 @@ data/
 .env.*
 !.env.example
 !UI/.env.example
+
+# Tool session artifacts
+.github/context-mode/
