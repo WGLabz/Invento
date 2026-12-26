@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("../data")
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     mcp_enabled: bool = True
+    auto_migrate: bool = True
     invento_api_key: str = ""
     invento_username: str = ""
     invento_password: str = ""

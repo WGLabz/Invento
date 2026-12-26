@@ -54,6 +54,10 @@ def create_app() -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         settings.uploads_dir.mkdir(parents=True, exist_ok=True)
         settings.backups_dir.mkdir(parents=True, exist_ok=True)
+        if settings.auto_migrate and settings.app_env.lower() != "test":
+            from app.core.migrations import run_startup_migrations
+
+            run_startup_migrations()
         if mcp_app is not None:
             from app.mcp.server import mcp
 
