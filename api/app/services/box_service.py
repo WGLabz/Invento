@@ -1,0 +1,101 @@
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import ConflictError, NotFoundError
+from app.models import Box, Component
+from app.schemas.box import BoxCreate, BoxMeta, BoxOut, BoxUpdate
+from app.utils.files import decode_base64_optional
+
+
+def list_boxes(
+    db: Session, *, search: str | None = None, offset: int = 0, limit: int = 25
+) -> tuple[list[BoxOut], int]:
+    count_sub = (
+        select(Component.box_id, func.count(Component.component_id).label("cnt"))
+        .group_by(Component.box_id)
+        .subquery()
+    )
+    stmt = select(Box, func.coalesce(count_sub.c.cnt, 0)).outerjoin(
+        count_sub, count_sub.c.box_id == Box.box_id
+    )
+    total_stmt = select(func.count(Box.box_id))
+
+    if search:
+        pattern = f"%{search}%"
+        flt = or_(Box.box_label.ilike(pattern), Box.box_code.ilike(pattern))
+        stmt = stmt.where(flt)
+        total_stmt = total_stmt.where(flt)
+
+    total = db.scalar(total_stmt) or 0
+    rows = db.execute(stmt.order_by(Box.box_label.asc()).offset(offset).limit(limit)).all()
+    items = [
+        BoxOut(
+            box_id=box.box_id,
+            box_label=box.box_label,
+            box_code=box.box_code,
+            box_size=box.box_size,
+            box_qr_file_type=box.box_qr_file_type,
+            box_qr_filename=box.box_qr_filename,
+            component_count=int(cnt),
+        )
+        for box, cnt in rows
+    ]
+    return items, total
+
+
+def get_box_meta(db: Session) -> BoxMeta:
+    total = db.scalar(select(func.count(Box.box_id))) or 0
+    used = (
+        db.scalar(
+            select(func.count(func.distinct(Component.box_id))).where(
+                Component.box_id.is_not(None)
+            )
+        )
+        or 0
+    )
+    return BoxMeta(total_boxes=total, used_boxes=used, empty_boxes=max(total - used, 0))
+
+
+def get_next_box_id(db: Session) -> int:
+    return (db.scalar(select(func.coalesce(func.max(Box.box_id), 0))) or 0) + 1
+
+
+def create_box(db: Session, payload: BoxCreate) -> BoxOut:
+    if payload.box_code:
+        existing = db.scalar(select(Box).where(Box.box_code == payload.box_code))
+        if existing:
+            raise ConflictError(f"Box code '{payload.box_code}' already exists")
+    box = Box(
+        box_label=payload.box_label,
+        box_code=payload.box_code,
+        box_size=payload.box_size,
+        box_qr_file_type=payload.box_qr_file_type,
+        box_qr_filename=payload.box_qr_filename,
+        box_qr_content=decode_base64_optional(payload.box_qr_content_base64),
+    )
+    db.add(box)
+    db.commit()
+    db.refresh(box)
+    return BoxOut.model_validate(box)
+
+
+def update_box(db: Session, box_id: int, payload: BoxUpdate) -> BoxOut:
+    box = db.get(Box, box_id)
+    if not box:
+        raise NotFoundError(f"Box {box_id} not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(box, field, value)
+    db.commit()
+    db.refresh(box)
+    cnt = db.scalar(select(func.count(Component.component_id)).where(Component.box_id == box_id))
+    out = BoxOut.model_validate(box)
+    out.component_count = int(cnt or 0)
+    return out
+
+
+def delete_box(db: Session, box_id: int) -> None:
+    box = db.get(Box, box_id)
+    if not box:
+        raise NotFoundError(f"Box {box_id} not found")
+    db.delete(box)
+    db.commit()

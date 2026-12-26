@@ -1,0 +1,272 @@
+from sqlalchemy import func, or_, select, union_all
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import NotFoundError
+from app.models import (
+    Box,
+    Category,
+    Component,
+    GeneralUsage,
+    Order,
+    OrderPart,
+    Project,
+    ProjectComponent,
+    Vendor,
+)
+from app.schemas.component import (
+    ComponentCreate,
+    ComponentGist,
+    ComponentOut,
+    ComponentProjectUsageItem,
+    ComponentUpdate,
+    GeneralUsageCreate,
+    GeneralUsageOut,
+    PurchaseHistoryItem,
+)
+from app.utils.files import decode_base64_optional
+
+
+def _stock_subqueries():
+    purchased = (
+        select(
+            OrderPart.component_id.label("component_id"),
+            func.sum(OrderPart.quantity_ordered).label("purchased"),
+            func.avg(OrderPart.unit_cost).label("avg_price"),
+        )
+        .group_by(OrderPart.component_id)
+        .subquery()
+    )
+    usage_union = union_all(
+        select(ProjectComponent.component_id, ProjectComponent.quantity_used),
+        select(GeneralUsage.component_id, GeneralUsage.quantity_used),
+    ).subquery()
+    used = (
+        select(
+            usage_union.c.component_id.label("component_id"),
+            func.sum(usage_union.c.quantity_used).label("used"),
+        )
+        .group_by(usage_union.c.component_id)
+        .subquery()
+    )
+    return purchased, used
+
+
+def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg_price):
+    purchased_i = int(purchased or 0)
+    used_i = int(used or 0)
+    stock = purchased_i - used_i
+    return ComponentOut(
+        component_id=comp.component_id,
+        name=comp.name,
+        description=comp.description,
+        date_added=comp.date_added,
+        category_id=comp.category_id,
+        box_id=comp.box_id,
+        imaeg_name=comp.imaeg_name,
+        image_type=comp.image_type,
+        category_name=cat_name,
+        box_label=box_label,
+        box_code=box_code,
+        total_purchased=purchased_i,
+        total_used=used_i,
+        stock=stock,
+        avg_unit_price=float(avg_price or 0),
+        status="In Stock" if stock > 0 else "No Stock",
+    )
+
+
+def list_components(
+    db: Session, *, search: str | None = None, offset: int = 0, limit: int = 25
+) -> tuple[list[ComponentOut], int]:
+    purchased, used = _stock_subqueries()
+    stmt = (
+        select(
+            Component,
+            Category.category_name,
+            Box.box_label,
+            Box.box_code,
+            purchased.c.purchased,
+            used.c.used,
+            purchased.c.avg_price,
+        )
+        .outerjoin(Category, Category.category_id == Component.category_id)
+        .outerjoin(Box, Box.box_id == Component.box_id)
+        .outerjoin(purchased, purchased.c.component_id == Component.component_id)
+        .outerjoin(used, used.c.component_id == Component.component_id)
+    )
+    total_stmt = (
+        select(func.count(Component.component_id))
+        .outerjoin(Category, Category.category_id == Component.category_id)
+        .outerjoin(Box, Box.box_id == Component.box_id)
+    )
+    if search:
+        pattern = f"%{search}%"
+        flt = or_(
+            Component.name.ilike(pattern),
+            Category.category_name.ilike(pattern),
+            Box.box_label.ilike(pattern),
+        )
+        stmt = stmt.where(flt)
+        total_stmt = total_stmt.where(flt)
+
+    total = db.scalar(total_stmt) or 0
+    rows = db.execute(stmt.order_by(Component.name.asc()).offset(offset).limit(limit)).all()
+    return [_to_out(*row) for row in rows], total
+
+
+def get_component(db: Session, component_id: int) -> ComponentOut:
+    purchased, used = _stock_subqueries()
+    row = db.execute(
+        select(
+            Component,
+            Category.category_name,
+            Box.box_label,
+            Box.box_code,
+            purchased.c.purchased,
+            used.c.used,
+            purchased.c.avg_price,
+        )
+        .outerjoin(Category, Category.category_id == Component.category_id)
+        .outerjoin(Box, Box.box_id == Component.box_id)
+        .outerjoin(purchased, purchased.c.component_id == Component.component_id)
+        .outerjoin(used, used.c.component_id == Component.component_id)
+        .where(Component.component_id == component_id)
+    ).first()
+    if not row:
+        raise NotFoundError(f"Component {component_id} not found")
+    return _to_out(*row)
+
+
+def get_component_gist(db: Session) -> ComponentGist:
+    purchased, used = _stock_subqueries()
+    stocks = db.scalars(
+        select(
+            func.coalesce(purchased.c.purchased, 0) - func.coalesce(used.c.used, 0)
+        )
+        .select_from(Component)
+        .outerjoin(purchased, purchased.c.component_id == Component.component_id)
+        .outerjoin(used, used.c.component_id == Component.component_id)
+    ).all()
+    total = len(stocks)
+    in_stock = sum(1 for s in stocks if s > 0)
+    low_stock = sum(1 for s in stocks if 0 < s < 10)
+    no_stock = sum(1 for s in stocks if s <= 0)
+    return ComponentGist(
+        total_items=total, in_stock=in_stock, low_stock=low_stock, no_stock=no_stock
+    )
+
+
+def create_component(db: Session, payload: ComponentCreate) -> ComponentOut:
+    comp = Component(
+        name=payload.name,
+        description=payload.description,
+        category_id=payload.category_id,
+        box_id=payload.box_id,
+        imaeg_name=payload.imaeg_name,
+        image_type=payload.image_type,
+        image_content=decode_base64_optional(payload.image_content_base64),
+    )
+    db.add(comp)
+    db.commit()
+    db.refresh(comp)
+    return get_component(db, comp.component_id)
+
+
+def update_component(
+    db: Session, component_id: int, payload: ComponentUpdate
+) -> ComponentOut:
+    comp = db.get(Component, component_id)
+    if not comp:
+        raise NotFoundError(f"Component {component_id} not found")
+    data = payload.model_dump(exclude_unset=True)
+    if "image_content_base64" in data:
+        comp.image_content = decode_base64_optional(data.pop("image_content_base64"))
+    for field, value in data.items():
+        setattr(comp, field, value)
+    db.commit()
+    return get_component(db, component_id)
+
+
+def delete_component(db: Session, component_id: int) -> None:
+    comp = db.get(Component, component_id)
+    if not comp:
+        raise NotFoundError(f"Component {component_id} not found")
+    db.delete(comp)
+    db.commit()
+
+
+def add_general_usage(
+    db: Session, component_id: int, payload: GeneralUsageCreate
+) -> GeneralUsageOut:
+    if not db.get(Component, component_id):
+        raise NotFoundError(f"Component {component_id} not found")
+    usage = GeneralUsage(
+        component_id=component_id,
+        quantity_used=payload.quantity_used,
+        purpose=payload.purpose,
+    )
+    db.add(usage)
+    db.commit()
+    db.refresh(usage)
+    return GeneralUsageOut.model_validate(usage)
+
+
+def list_general_usage(db: Session, component_id: int) -> list[GeneralUsageOut]:
+    rows = db.scalars(
+        select(GeneralUsage)
+        .where(GeneralUsage.component_id == component_id)
+        .order_by(GeneralUsage.usage_date.desc())
+    ).all()
+    return [GeneralUsageOut.model_validate(r) for r in rows]
+
+
+def list_purchase_history(db: Session, component_id: int) -> list[PurchaseHistoryItem]:
+    rows = db.execute(
+        select(OrderPart, Order, Vendor)
+        .join(Order, OrderPart.order_id == Order.order_id)
+        .join(Vendor, Order.vendor_id == Vendor.vendor_id)
+        .where(OrderPart.component_id == component_id)
+        .order_by(Order.order_date.desc())
+    ).all()
+    return [
+        PurchaseHistoryItem(
+            order_part_id=op.order_part_id,
+            order_id=op.order_id,
+            quantity_ordered=op.quantity_ordered,
+            unit_cost=float(op.unit_cost),
+            url=op.url,
+            order_date=o.order_date,
+            delivery_date=o.delivery_date,
+            order_status=o.status,
+            vendor_id=v.vendor_id,
+            vendor_name=v.vendor_name,
+            contact_email=v.contact_email,
+            phone_number=v.phone_number,
+            total_cost=float(op.quantity_ordered * op.unit_cost),
+        )
+        for op, o, v in rows
+    ]
+
+
+def list_project_usage(db: Session, component_id: int) -> list[ComponentProjectUsageItem]:
+    rows = db.execute(
+        select(ProjectComponent, Project)
+        .join(Project, ProjectComponent.project_id == Project.project_id)
+        .where(ProjectComponent.component_id == component_id)
+        .order_by(ProjectComponent.date.desc().nulls_last())
+    ).all()
+    return [
+        ComponentProjectUsageItem(
+            project_id=pc.project_id,
+            component_id=pc.component_id,
+            quantity_used=pc.quantity_used,
+            date=pc.date,
+            project_name=p.project_name,
+            project_status=p.status,
+            start_date=p.start_date,
+            end_date=p.end_date,
+            is_yt_project=p.is_yt_project,
+            git_repository=p.git_repository,
+        )
+        for pc, p in rows
+    ]

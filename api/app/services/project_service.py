@@ -1,0 +1,189 @@
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import NotFoundError
+from app.models import Component, Project, ProjectComponent, Video, VideoStatus
+from app.schemas.project import (
+    ProjectComponentAdd,
+    ProjectComponentOut,
+    ProjectCreate,
+    ProjectMeta,
+    ProjectOut,
+    ProjectUpdate,
+    VideoOut,
+    VideoStatusCreate,
+    VideoStatusOut,
+    VideoUpdate,
+)
+
+
+def list_projects(
+    db: Session,
+    *,
+    search: str | None = None,
+    status: str | None = None,
+    offset: int = 0,
+    limit: int = 25,
+) -> tuple[list[ProjectOut], int]:
+    stmt = select(Project)
+    total_stmt = select(func.count(Project.project_id))
+    if search:
+        flt = Project.project_name.ilike(f"%{search}%")
+        stmt = stmt.where(flt)
+        total_stmt = total_stmt.where(flt)
+    if status:
+        stmt = stmt.where(Project.status == status)
+        total_stmt = total_stmt.where(Project.status == status)
+
+    total = db.scalar(total_stmt) or 0
+    rows = db.scalars(stmt.order_by(Project.project_id.desc()).offset(offset).limit(limit)).all()
+    return [ProjectOut.model_validate(r) for r in rows], total
+
+
+def get_project(db: Session, project_id: int) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if not project:
+        raise NotFoundError(f"Project {project_id} not found")
+    return ProjectOut.model_validate(project)
+
+
+def get_project_meta(db: Session) -> ProjectMeta:
+    total = db.scalar(select(func.count(Project.project_id))) or 0
+    active = db.scalar(select(func.count(Project.project_id)).where(Project.status != "COMPLETE")) or 0
+    completed = (
+        db.scalar(select(func.count(Project.project_id)).where(Project.status == "COMPLETE")) or 0
+    )
+    yt = (
+        db.scalar(select(func.count(Project.project_id)).where(Project.is_yt_project.is_(True)))
+        or 0
+    )
+    return ProjectMeta(
+        total_projects=total,
+        active_projects=active,
+        completed_projects=completed,
+        youtube_projects=yt,
+    )
+
+
+def create_project(db: Session, payload: ProjectCreate) -> ProjectOut:
+    project = Project(**payload.model_dump())
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    return ProjectOut.model_validate(project)
+
+
+def update_project(db: Session, project_id: int, payload: ProjectUpdate) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if not project:
+        raise NotFoundError(f"Project {project_id} not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(project, field, value)
+    db.commit()
+    db.refresh(project)
+    return ProjectOut.model_validate(project)
+
+
+def delete_project(db: Session, project_id: int) -> None:
+    project = db.get(Project, project_id)
+    if not project:
+        raise NotFoundError(f"Project {project_id} not found")
+    db.delete(project)
+    db.commit()
+
+
+def list_project_components(db: Session, project_id: int) -> list[ProjectComponentOut]:
+    rows = db.execute(
+        select(ProjectComponent, Component.name)
+        .outerjoin(Component, Component.component_id == ProjectComponent.component_id)
+        .where(ProjectComponent.project_id == project_id)
+    ).all()
+    return [
+        ProjectComponentOut(
+            project_id=pc.project_id,
+            component_id=pc.component_id,
+            component_name=name,
+            quantity_used=pc.quantity_used,
+            date=pc.date,
+        )
+        for pc, name in rows
+    ]
+
+
+def add_project_component(
+    db: Session, project_id: int, payload: ProjectComponentAdd
+) -> ProjectComponentOut:
+    if not db.get(Project, project_id):
+        raise NotFoundError(f"Project {project_id} not found")
+    comp = db.get(Component, payload.component_id)
+    if not comp:
+        raise NotFoundError(f"Component {payload.component_id} not found")
+    existing = db.get(ProjectComponent, (project_id, payload.component_id))
+    if existing:
+        existing.quantity_used += payload.quantity_used
+        pc = existing
+    else:
+        pc = ProjectComponent(
+            project_id=project_id,
+            component_id=payload.component_id,
+            quantity_used=payload.quantity_used,
+        )
+        db.add(pc)
+    db.commit()
+    db.refresh(pc)
+    return ProjectComponentOut(
+        project_id=pc.project_id,
+        component_id=pc.component_id,
+        component_name=comp.name,
+        quantity_used=pc.quantity_used,
+        date=pc.date,
+    )
+
+
+def get_project_video(db: Session, project_id: int) -> VideoOut:
+    video = db.scalar(
+        select(Video)
+        .where(Video.projects_id == project_id)
+        .order_by(Video.publish_date.desc().nulls_last(), Video.video_id.desc())
+        .limit(1)
+    )
+    if not video:
+        raise NotFoundError(f"Video for project {project_id} not found")
+    return VideoOut.model_validate(video)
+
+
+def upsert_project_video(db: Session, project_id: int, payload: VideoUpdate) -> VideoOut:
+    if not db.get(Project, project_id):
+        raise NotFoundError(f"Project {project_id} not found")
+    video = db.scalar(select(Video).where(Video.projects_id == project_id).limit(1))
+    if not video:
+        video = Video(projects_id=project_id)
+        db.add(video)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(video, field, value)
+    db.commit()
+    db.refresh(video)
+    return VideoOut.model_validate(video)
+
+
+def add_video_status(db: Session, video_id: int, payload: VideoStatusCreate) -> VideoStatusOut:
+    video = db.get(Video, video_id)
+    if not video:
+        raise NotFoundError(f"Video {video_id} not found")
+    status = VideoStatus(video_id=video_id, status=payload.status)
+    video.status = payload.status
+    db.add(status)
+    db.commit()
+    db.refresh(status)
+    return VideoStatusOut.model_validate(status)
+
+
+def get_video_timeline(db: Session, project_id: int) -> list[VideoStatusOut]:
+    rows = db.scalars(
+        select(VideoStatus)
+        .join(Video, Video.video_id == VideoStatus.video_id)
+        .where(Video.projects_id == project_id)
+        .order_by(VideoStatus.date_changed.desc())
+        .limit(10)
+    ).all()
+    return [VideoStatusOut.model_validate(r) for r in rows]
