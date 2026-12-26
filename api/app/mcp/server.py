@@ -9,7 +9,7 @@ from app.services import (
     project_service,
 )
 
-mcp = FastMCP("Invento")
+mcp = FastMCP("Invento", streamable_http_path="/")
 
 
 @mcp.tool()

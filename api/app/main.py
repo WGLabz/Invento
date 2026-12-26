@@ -13,11 +13,24 @@ from app.routers import api_router
 def create_app() -> FastAPI:
     settings = get_settings()
 
+    mcp_app = None
+    if settings.mcp_enabled:
+        from app.mcp.server import mcp
+
+        # Build the sub-app before lifespan starts so mcp.session_manager is initialized.
+        mcp_app = mcp.streamable_http_app()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         settings.uploads_dir.mkdir(parents=True, exist_ok=True)
         settings.backups_dir.mkdir(parents=True, exist_ok=True)
-        yield
+        if mcp_app is not None:
+            from app.mcp.server import mcp
+
+            async with mcp.session_manager.run():
+                yield
+        else:
+            yield
 
     app = FastAPI(
         title=settings.app_name,
@@ -40,10 +53,8 @@ def create_app() -> FastAPI:
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/uploads", StaticFiles(directory=settings.uploads_dir), name="uploads")
 
-    if settings.mcp_enabled:
-        from app.mcp.server import mcp
-
-        app.mount("/mcp", mcp.streamable_http_app())
+    if mcp_app is not None:
+        app.mount("/mcp", mcp_app)
 
     return app
 
