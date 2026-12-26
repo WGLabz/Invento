@@ -82,9 +82,15 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
 
 
 def list_components(
-    db: Session, *, search: str | None = None, offset: int = 0, limit: int = 25
+    db: Session,
+    *,
+    search: str | None = None,
+    stock_status: str | None = None,
+    offset: int = 0,
+    limit: int = 25,
 ) -> tuple[list[ComponentOut], int]:
     purchased, used = _stock_subqueries()
+    stock_expr = func.coalesce(purchased.c.purchased, 0) - func.coalesce(used.c.used, 0)
     stmt = (
         select(
             Component,
@@ -104,6 +110,8 @@ def list_components(
         select(func.count(Component.component_id))
         .outerjoin(Category, Category.category_id == Component.category_id)
         .outerjoin(Box, Box.box_id == Component.box_id)
+        .outerjoin(purchased, purchased.c.component_id == Component.component_id)
+        .outerjoin(used, used.c.component_id == Component.component_id)
     )
     if search:
         pattern = f"%{search}%"
@@ -114,6 +122,17 @@ def list_components(
         )
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
+
+    if stock_status == "in_stock":
+        stmt = stmt.where(stock_expr > 0)
+        total_stmt = total_stmt.where(stock_expr > 0)
+    elif stock_status == "low_stock":
+        low_flt = (stock_expr > 0) & (stock_expr < 10)
+        stmt = stmt.where(low_flt)
+        total_stmt = total_stmt.where(low_flt)
+    elif stock_status == "no_stock":
+        stmt = stmt.where(stock_expr <= 0)
+        total_stmt = total_stmt.where(stock_expr <= 0)
 
     total = db.scalar(total_stmt) or 0
     rows = db.execute(stmt.order_by(Component.name.asc()).offset(offset).limit(limit)).all()

@@ -31,6 +31,8 @@ class ProjectOut(ProjectBase):
     model_config = ConfigDict(from_attributes=True)
 
     project_id: int
+    component_count: int = 0
+    total_cost: float = 0.0
 
 
 class ProjectMeta(BaseModel):
@@ -48,9 +50,16 @@ class ProjectComponentAdd(BaseModel):
 class ProjectComponentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: int | None = None
     project_id: int
     component_id: int
+    name: str | None = None
     component_name: str | None = None
+    category_name: str | None = None
+    box_label: str | None = None
+    description: str | None = None
+    filename: str | None = None
+    avg_unit_price: float = 0.0
     quantity_used: int
     date: dt.date | None = None
 

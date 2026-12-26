@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -133,13 +133,12 @@ def _format_time_ago(d: date) -> str:
 
 
 def get_recent_activities(db: Session, limit: int = 10) -> list[ActivityItem]:
-    cutoff = date.today() - timedelta(days=90)
     events: list[tuple[date, ActivityItem]] = []
 
     comp_rows = db.execute(
         select(Component.name, Component.date_added, Category.category_name)
         .outerjoin(Category, Component.category_id == Category.category_id)
-        .where(Component.date_added.is_not(None), Component.date_added >= cutoff)
+        .where(Component.date_added.is_not(None))
         .order_by(Component.date_added.desc())
         .limit(limit)
     ).all()
@@ -161,7 +160,6 @@ def get_recent_activities(db: Session, limit: int = 10) -> list[ActivityItem]:
     order_rows = db.execute(
         select(Order.order_id, Order.order_date, Order.status, Vendor.vendor_name)
         .outerjoin(Vendor, Order.vendor_id == Vendor.vendor_id)
-        .where(Order.order_date >= cutoff)
         .order_by(Order.order_date.desc())
         .limit(limit)
     ).all()

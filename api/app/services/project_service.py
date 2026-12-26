@@ -2,7 +2,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
-from app.models import Component, Project, ProjectComponent, Video, VideoStatus
+from app.models import (
+    Box,
+    Category,
+    Component,
+    OrderPart,
+    Project,
+    ProjectComponent,
+    Video,
+    VideoStatus,
+)
 from app.schemas.project import (
     ProjectComponentAdd,
     ProjectComponentOut,
@@ -44,7 +53,12 @@ def get_project(db: Session, project_id: int) -> ProjectOut:
     project = db.get(Project, project_id)
     if not project:
         raise NotFoundError(f"Project {project_id} not found")
-    return ProjectOut.model_validate(project)
+    used = list_project_components(db, project_id)
+    total_cost = sum(item.avg_unit_price * item.quantity_used for item in used)
+    out = ProjectOut.model_validate(project)
+    out.component_count = len(used)
+    out.total_cost = round(total_cost, 2)
+    return out
 
 
 def get_project_meta(db: Session) -> ProjectMeta:
@@ -95,20 +109,48 @@ def delete_project(db: Session, project_id: int) -> None:
 
 
 def list_project_components(db: Session, project_id: int) -> list[ProjectComponentOut]:
+    avg_price_sub = (
+        select(
+            OrderPart.component_id.label("component_id"),
+            func.avg(OrderPart.unit_cost).label("avg_price"),
+        )
+        .group_by(OrderPart.component_id)
+        .subquery()
+    )
     rows = db.execute(
-        select(ProjectComponent, Component.name)
+        select(
+            ProjectComponent,
+            Component,
+            Category.category_name,
+            Box.box_label,
+            avg_price_sub.c.avg_price,
+        )
         .outerjoin(Component, Component.component_id == ProjectComponent.component_id)
+        .outerjoin(Category, Category.category_id == Component.category_id)
+        .outerjoin(Box, Box.box_id == Component.box_id)
+        .outerjoin(avg_price_sub, avg_price_sub.c.component_id == ProjectComponent.component_id)
         .where(ProjectComponent.project_id == project_id)
     ).all()
     return [
         ProjectComponentOut(
+            id=pc.component_id,
             project_id=pc.project_id,
             component_id=pc.component_id,
-            component_name=name,
+            name=comp.name if comp else None,
+            component_name=comp.name if comp else None,
+            category_name=cat_name,
+            box_label=box_label,
+            description=comp.description if comp else None,
+            filename=(
+                f"/api/v1/images/components/{comp.component_id}"
+                if comp and (comp.image_type or comp.imaeg_name)
+                else None
+            ),
+            avg_unit_price=float(avg_price or 0),
             quantity_used=pc.quantity_used,
             date=pc.date,
         )
-        for pc, name in rows
+        for pc, comp, cat_name, box_label, avg_price in rows
     ]
 
 

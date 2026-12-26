@@ -21,12 +21,17 @@ router = APIRouter(prefix="/components", tags=["components"])
 @router.get("", response_model=PaginatedResponse[ComponentOut])
 def list_components(
     search: str | None = None,
+    stock_status: str | None = Query(default=None, pattern="^(in_stock|low_stock|no_stock)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=200),
     db: Session = Depends(get_db),
 ) -> PaginatedResponse[ComponentOut]:
     items, total = component_service.list_components(
-        db, search=search, offset=(page - 1) * page_size, limit=page_size
+        db,
+        search=search,
+        stock_status=stock_status,
+        offset=(page - 1) * page_size,
+        limit=page_size,
     )
     return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
