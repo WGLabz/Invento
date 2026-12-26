@@ -56,6 +56,7 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
     used_i = int(used or 0)
     stock = purchased_i - used_i
     return ComponentOut(
+        id=comp.component_id,
         component_id=comp.component_id,
         name=comp.name,
         description=comp.description,
@@ -64,6 +65,11 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
         box_id=comp.box_id,
         imaeg_name=comp.imaeg_name,
         image_type=comp.image_type,
+        filename=(
+            f"/api/v1/images/components/{comp.component_id}"
+            if comp.image_type or comp.imaeg_name
+            else None
+        ),
         category_name=cat_name,
         box_label=box_label,
         box_code=box_code,

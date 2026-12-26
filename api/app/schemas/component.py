@@ -29,10 +29,12 @@ class ComponentUpdate(BaseModel):
 class ComponentOut(ComponentBase):
     model_config = ConfigDict(from_attributes=True)
 
+    id: int
     component_id: int
     date_added: dt.date | None = None
     imaeg_name: str | None = None
     image_type: str | None = None
+    filename: str | None = None
     category_name: str | None = None
     box_label: str | None = None
     box_code: str | None = None
