@@ -1,120 +1,153 @@
-# 📦 Inventory Management System
+# Invento
 
 <div align="center">
 
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
 ![Vuetify](https://img.shields.io/badge/Vuetify-3.7-1867C0?style=for-the-badge&logo=vuetify&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![n8n](https://img.shields.io/badge/n8n-Automation-FF6D5A?style=for-the-badge&logo=n8n&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-External-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/oksbwn/Inventory-Management-System?utm_source=oss&utm_medium=github&utm_campaign=oksbwn%2FInventory-Management-System&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
-
-**A modern, full-stack inventory management solution for home labs and small-scale operations**
-
-[Features](#-features) • [Getting Started](#-getting-started)
+**Full-stack inventory management system for home labs, maker spaces, and electronics workshops.**
 
 </div>
 
 ---
 
-## 🌟 Overview
+## Overview
 
-A comprehensive inventory tracking system built with Vue 3 and powered by n8n workflow automation. Perfect for home labs, maker spaces, electronics hobbyists, and small businesses who need to track components, parts, and materials efficiently.
-
-## ✨ Features
-
-### 📊 Core Modules
-
-- **📦 Stock Management** - Track inventory levels, prices, and locations with real-time updates
-- **🏷️ Category Organization** - Organize items with customizable categories and tags
-- **📍 Storage Locations** - Manage warehouse boxes, shelves, bins, and storage zones
-- **🎯 Project Tracking** - Link inventory to projects with progress monitoring and budgets
-- **🤝 Vendor Management** - Maintain supplier relationships, ratings, and contact information
-
-### 🎨 User Experience
-
-- **🎛️ Modern Dashboard** - Real-time KPIs, metrics, and activity timeline
-- **🌓 Dark Mode** - Eye-friendly theme with automatic persistence
-- **📱 Responsive Design** - Optimized for desktop, tablet, and mobile
-- **🔍 Advanced Search** - Debounced search with instant results
-- **📄 Detail Views** - Comprehensive item pages with complete information
-- **⚙️ Settings Panel** - Customizable preferences and app configuration
-
-### ⚡ Performance & Technical
-
-- **💾 Smart Caching** - Configurable cache timeout (default 5 minutes)
-- **🚀 Lazy Loading** - Route-based code splitting for faster initial load
-- **🔄 Optimized Stores** - Reusable composables reduce code by 40%
-- **🎯 Error Handling** - Comprehensive error states with user-friendly messages
-- **📊 Pagination** - Efficient data loading with customizable page sizes
+Invento tracks electronic components, storage boxes, categories, vendors, purchase orders, and projects (including YouTube video metadata and status timelines). It runs a **FastAPI** backend with SQLAlchemy 2.0, Alembic migrations, Pydantic v2, an **inbuilt MCP server** at `/mcp`, and a **Vue 3 + Vuetify 3** frontend.
 
 ---
 
-## 🖼️ Screenshots
+## Project Structure
 
-<div align="center">
-
-### Dashboard
-![Dashboard](.img/Dashboard.png)
-
-### Stock Management
-![Stock List](.img/Components.png)
-
-### Detail View
-![Detail View](.img/Component.png)
-
-</div>
-
----
-
-## 🏗️ Tech Stack
-
-### Frontend
-| Technology | Version | Purpose |
-|-----------|---------|---------|
-| Vue 3 | 3.5+ | Progressive JavaScript framework |
-| Vuetify 3 | 3.7+ | Material Design component library |
-| Vite | 5.4+ | Next-generation build tool |
-| Pinia | 2.2+ | State management |
-| Vue Router | 4.4+ | Client-side routing |
-| Axios | 1.7+ | HTTP client |
-
-### Backend
-| Technology | Purpose |
-|-----------|---------|
-| n8n | Workflow automation & API endpoints |
-| PostgreSQL | Relational database |
-| Docker | Containerization |
+```text
+Invento/
+├── api/                  # FastAPI backend (uv, SQLAlchemy 2.0, Alembic, Pydantic v2, FastMCP)
+├── UI/                   # Vue 3 + Vuetify 3 + Pinia + Vite frontend
+├── docker/               # Dockerfile.api, Dockerfile.ui, nginx.conf, docker-compose.yml
+├── tests/                # Root test suite (tests/api/ pytest; future tests/e2e/ Playwright)
+├── data/                 # Runtime storage (uploads/, backups/) — gitignored, mounted to /data
+├── .github/workflows/    # ci.yml (ruff, pytest, UI build) and release.yml (GHCR publish)
+├── invento.sh            # Interactive CLI for dev, Docker, and release tagging
+└── .env.example          # Environment configuration template
+```
 
 ---
 
-## 🚀 Getting Started
+## Tech Stack
+
+| Layer | Technologies |
+|-------|-------------|
+| **Frontend** | Vue 3.5, Vuetify 3.7, Vite 5.4, Pinia 2.2, Vue Router 4.4, Axios |
+| **Backend** | Python 3.12+, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, `psycopg[binary]`, `uv` |
+| **MCP** | FastMCP (`mcp<2`) mounted at `/mcp` |
+| **Database** | External PostgreSQL |
+| **Deployment** | Docker Compose, Nginx reverse proxy, GitHub Actions (GHCR) |
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-Before you begin, ensure you have the following installed:
+- External **PostgreSQL** instance
+- **Python 3.12+** and **[uv](https://docs.astral.sh/uv/)** (or `python -m uv`)
+- **Node.js 18+** and **npm**
+- **Docker** (optional, for containerized deployment)
 
-- **Node.js** 18.x or higher ([Download](https://nodejs.org/))
-- **npm** 9.x or higher (comes with Node.js)
-- **Git** ([Download](https://git-scm.com/))
-- **n8n** instance running ([Setup Guide](#setting-up-n8n-backend))
-- **PostgreSQL** 14+ database ([Setup Guide](#database-setup))
+### 1. Configure Environment
 
-### Quick Start (5 minutes)
+```bash
+cp .env.example .env
+```
 
-## ✨ Features
+Edit `.env` and set your external PostgreSQL connection string:
 
-- 📦 Stock Management - Track inventory with real-time updates
-- 🏷️ Category Organization - Organize with tags
-- 📍 Storage Locations - Manage warehouse boxes
-- 🎯 Project Tracking - Link inventory to projects
-- 🤝 Vendor Management - Supplier relationships
+```env
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
+```
 
-## 🏗️ Tech Stack
+### 2. Run Locally (Interactive CLI)
 
-**Frontend:** Vue 3, Vuetify 3, Vite, Pinia, Vue Router, Axios  
-**Backend:** n8n, PostgreSQL, Docker
+```bash
+./invento.sh
+```
 
-## 🤝 Contributing
+Options:
+- `1` / `./invento.sh dev` — Start FastAPI (`http://localhost:8000`) and Vite UI (`http://localhost:5173`)
+- `2` / `./invento.sh docker` — Build and start Docker Compose stack (`http://localhost:8080`)
+- `3` / `./invento.sh release` — Interactive semver tag creation and push (triggers GHCR release workflow)
 
-Contributions welcome! Open an issue or submit a PR
+### 3. Database Migrations (Alembic)
+
+From `api/`:
+
+```bash
+# Fresh database
+uv run alembic upgrade head
+
+# Existing database with legacy tables (run once)
+uv run alembic stamp 0001_initial_schema
+
+# Create a new migration after model changes
+uv run alembic revision --autogenerate -m "description"
+```
+
+---
+
+## API & MCP Endpoints
+
+All REST endpoints are served under `/api/v1/`:
+
+- `/health` — API and database health check
+- `/boxes` — Storage box CRUD, `/meta`, `/next-id`
+- `/categories` — Category CRUD, `/meta`
+- `/vendors` — Vendor CRUD, `/meta`
+- `/components` — Component CRUD, `/gist`, `/{id}/general-usage`, `/{id}/purchase-history`, `/{id}/project-usage`
+- `/orders` — Purchase order CRUD, `/meta`
+- `/projects` — Project CRUD, `/meta`, `/{id}/components`, `/{id}/video`, `/{id}/video/timeline`
+- `/dashboard` — `/stats`, `/top-components`, `/categories`, `/trend`, `/activities`
+- `/images` — Binary images from DB (`/{components,boxes,vendors}/{id}`) or `data/uploads/` (`/{filename}`)
+
+Interactive OpenAPI docs are available at `http://localhost:8000/docs` during development.
+
+The built-in **MCP server** is mounted at `/mcp` and exposes read/search tools (`ping`, `inventory_summary`, `search_components`, `list_boxes`, `list_projects`, `list_orders`). Set `MCP_ENABLED=false` in `.env` to disable it.
+
+---
+
+## Docker Deployment
+
+```bash
+docker compose -f docker/docker-compose.yml up --build
+```
+
+- UI + Nginx reverse proxy: `http://localhost:8080` (proxies `/api/`, `/uploads/`, `/mcp` to `api:8000`)
+- Persistent data volume: `./data` is mounted to `/data` inside the API container
+
+---
+
+## Testing & Linting
+
+```bash
+# Backend (from api/)
+uv run ruff check .
+uv run pytest
+
+# Frontend (from UI/)
+npm ci
+npm run build
+```
+
+---
+
+## Releases
+
+Push a semver tag (`vX.Y.Z`) — or use `./invento.sh release` — to trigger `.github/workflows/release.yml`, which builds and pushes `ghcr.io/<owner>/invento-api` and `ghcr.io/<owner>/invento-ui` and creates a GitHub Release.
+
+---
+
+## Contributing
+
+Contributions are welcome. Open an issue or submit a pull request.
