@@ -2,8 +2,7 @@
   <v-app>
     <v-app-bar
       color="surface"
-      density="compact"
-      height="52"
+      height="60"
       elevation="0"
       class="app-topbar"
     >
@@ -16,7 +15,10 @@
           aria-label="Open navigation"
           @click="drawer = !drawer"
         />
-        <span class="app-wordmark px-1">Invento</span>
+        <router-link to="/" class="brand-link d-flex align-center ga-2 text-decoration-none px-1">
+          <InventoLogo :size="24" />
+          <span class="app-wordmark">Invento</span>
+        </router-link>
       </div>
 
       <v-spacer />
@@ -116,6 +118,7 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useDisplay } from 'vuetify'
 import NotificationSnackbar from '@/components/global/NotificationSnackbar.vue'
 import CommandPalette from '@/components/ui/CommandPalette.vue'
+import InventoLogo from '@/components/ui/InventoLogo.vue'
 
 const { smAndDown: mobile } = useDisplay()
 
@@ -159,6 +162,10 @@ const navItems = [
 
 .app-sidebar {
   border-right: 1px solid var(--border-hairline) !important;
+}
+
+.brand-link {
+  color: var(--ink-primary);
 }
 
 .app-wordmark {
