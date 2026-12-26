@@ -28,6 +28,9 @@ jobs:
       - name: Test
         run: uv run pytest
 
+      - name: Syntax-check E2E smoke script
+        run: uv run python -m py_compile ../tests/e2e/smoke.py
+
   ui:
     name: UI (build)
     runs-on: ubuntu-latest
