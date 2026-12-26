@@ -1,0 +1,42 @@
+site_name: Invento
+site_description: Home Electronics Lab Inventory Management System
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: black
+      accent: grey
+    - scheme: slate
+      primary: black
+      accent: grey
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Deployment & Ops: getting-started/deployment.md
+  - User Guides:
+      - Daily Workflows: guides/workflows.md
+  - Reference:
+      - API & MCP Reference: reference/api.md
+  - Architecture:
+      - System Overview: architecture/overview.md
+      - Decision Records (ADR):
+          - Index & Template: architecture/adr/README.md
+          - 0001 FastAPI & MCP replacing n8n: architecture/adr/0001-fastapi-replacing-n8n.md
+          - 0002 External Postgres Legacy Compat: architecture/adr/0002-external-postgres-legacy-compat.md
+          - 0003 Compact Monochrome UI & Badges: architecture/adr/0003-vue3-vuetify-monochrome-ui.md
+          - 0004 CSS A4 QR Label Printing: architecture/adr/0004-css-a4-qr-label-printing.md
+          - 0005 Optional API Key Auth: architecture/adr/0005-optional-api-key-auth.md
+  - Project:
+      - Engineering Backlog: project/backlog.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
