@@ -9,6 +9,10 @@ export const useVendorStore = defineStore("vendor", () => {
   const error = ref(null);
 
   const totalVendors = ref(0);
+  const activeVendors = ref(0);
+  const totalOrders = ref(0);
+  const vendorsWithIcons = ref(0);
+  const totalSpent = ref(0);
 
   const fetchVendors = async (params = {}) => {
     loading.value = true;
@@ -31,9 +35,17 @@ export const useVendorStore = defineStore("vendor", () => {
       const meta = Array.isArray(response) ? response[0] || {} : response || {};
       const summary = meta.summary || meta;
       totalVendors.value = summary.total_vendors ?? summary.totalVendors ?? 0;
+      activeVendors.value = summary.active_vendors ?? 0;
+      totalOrders.value = summary.total_orders ?? 0;
+      vendorsWithIcons.value = summary.vendors_with_icons ?? 0;
+      totalSpent.value = Number(summary.total_spent ?? 0);
       return meta;
     } catch {
       totalVendors.value = 0;
+      activeVendors.value = 0;
+      totalOrders.value = 0;
+      vendorsWithIcons.value = 0;
+      totalSpent.value = 0;
     }
   };
 
@@ -101,6 +113,10 @@ export const useVendorStore = defineStore("vendor", () => {
     loading,
     error,
     totalVendors,
+    activeVendors,
+    totalOrders,
+    vendorsWithIcons,
+    totalSpent,
     fetchVendors,
     fetchVendorsMeta,
     allVendors,

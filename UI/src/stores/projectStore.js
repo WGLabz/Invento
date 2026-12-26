@@ -14,6 +14,7 @@ export const useProjectStore = defineStore("project", () => {
   const totalProjects = ref(0);
   const activeProjects = ref(0);
   const completedProjects = ref(0);
+  const youtubeProjects = ref(0);
   const componentsUsed = ref([]);
   const availableComponents = ref([]);
   const loadingComponents = ref(false);
@@ -47,11 +48,13 @@ export const useProjectStore = defineStore("project", () => {
       totalProjects.value = meta.total_projects ?? meta.totalProjects ?? 0;
       activeProjects.value = meta.active_projects ?? meta.activeProjects ?? 0;
       completedProjects.value = meta.completed_projects ?? meta.completedProjects ?? 0;
+      youtubeProjects.value = meta.youtube_projects ?? meta.youtubeProjects ?? 0;
     } catch (err) {
       console.error("Error fetching project metadata:", err);
       totalProjects.value = 0;
       activeProjects.value = 0;
       completedProjects.value = 0;
+      youtubeProjects.value = 0;
     }
   };
 
@@ -436,6 +439,7 @@ export const useProjectStore = defineStore("project", () => {
     totalProjects,
     activeProjects,
     completedProjects,
+    youtubeProjects,
 
     // Actions
     fetchProjects,

@@ -6,10 +6,16 @@ import orderService from "@/api/services/orderService";
 
 export const useOrderStore = defineStore("order", () => {
   const orders = ref([]);
+  const totalItems = ref(0);
   const currentOrder = ref(null);
   const loading = ref(false);
   const error = ref(null);
-  const meta = ref([]);
+  const meta = ref({
+    total_orders: 0,
+    pending_orders: 0,
+    delivered_orders: 0,
+    total_spent: 0,
+  });
 
   const fetchOrders = async (filters = {}) => {
     loading.value = true;
@@ -17,6 +23,9 @@ export const useOrderStore = defineStore("order", () => {
     try {
       const response = await orderService.getOrders(filters);
       orders.value = Array.isArray(response) ? response : response?.items || [];
+      totalItems.value = Array.isArray(response)
+        ? response.length
+        : response?.total ?? orders.value.length;
     } catch (err) {
       error.value = err.message;
       throw err;
@@ -27,7 +36,14 @@ export const useOrderStore = defineStore("order", () => {
 
   const fetchOrdersMeta = async () => {
     try {
-      meta.value = await orderService.getOrdersMeta();
+      const response = await orderService.getOrdersMeta();
+      const m = Array.isArray(response) ? response[0] || {} : response || {};
+      meta.value = {
+        total_orders: Number(m.total_orders ?? 0),
+        pending_orders: Number(m.pending_orders ?? 0),
+        delivered_orders: Number(m.delivered_orders ?? 0),
+        total_spent: Number(m.total_spent ?? 0),
+      };
     } catch (err) {
       error.value = err.message;
       throw err;
@@ -79,6 +95,7 @@ export const useOrderStore = defineStore("order", () => {
 
   return {
     orders,
+    totalItems,
     currentOrder,
     loading,
     error,
