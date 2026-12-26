@@ -82,6 +82,17 @@ def add_general_usage(
     return component_service.add_general_usage(db, component_id, payload)
 
 
+@router.delete(
+    "/{component_id}/general-usage/{usage_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_general_usage(
+    component_id: int, usage_id: int, db: Session = Depends(get_db)
+) -> Response:
+    component_service.delete_general_usage(db, component_id, usage_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{component_id}/purchase-history", response_model=PurchaseHistoryResponse)
 def get_purchase_history(
     component_id: int, db: Session = Depends(get_db)

@@ -1,0 +1,103 @@
+import base64
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import get_settings
+from app.core.database import get_db
+from app.core.exceptions import BadRequestError
+from app.main import app, create_app
+from app.models import Component
+from app.utils.files import decode_base64_optional, escape_like
+
+
+class _StubResult:
+    def scalar(self):
+        return 1
+
+    def first(self):
+        return None
+
+    def all(self):
+        return []
+
+
+class _StubSession:
+    def __init__(self, obj=None):
+        self._obj = obj
+
+    def get(self, _model, _pk):
+        return self._obj
+
+    def scalar(self, _stmt):
+        return None
+
+    def execute(self, _stmt):
+        return _StubResult()
+
+
+def test_liveness_endpoint_is_db_free() -> None:
+    client = TestClient(app)
+    res = client.get("/api/v1/health/live")
+    assert res.status_code == 200
+    assert res.json()["status"] == "ok"
+    assert "x-request-id" in res.headers
+    assert res.headers.get("x-content-type-options") == "nosniff"
+
+
+def test_svg_image_served_with_sandbox_csp_and_etag() -> None:
+    comp = Component(
+        component_id=1,
+        name="SVG Test",
+        image_type="svg",
+        image_content=b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+    )
+
+    def override_get_db():
+        yield _StubSession(comp)
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        client = TestClient(app)
+        res = client.get("/api/v1/images/components/1")
+        assert res.status_code == 200
+        assert res.headers.get("content-security-policy") == "sandbox; default-src 'none'"
+        assert res.headers.get("content-disposition") == "attachment"
+        assert res.headers.get("x-content-type-options") == "nosniff"
+        etag = res.headers.get("etag")
+        assert etag
+        res_304 = client.get("/api/v1/images/components/1", headers={"If-None-Match": etag})
+        assert res_304.status_code == 304
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_decode_base64_rejects_oversized_payload() -> None:
+    oversized = base64.b64encode(b"x" * (get_settings().max_upload_bytes + 1)).decode()
+    with pytest.raises(BadRequestError):
+        decode_base64_optional(oversized)
+
+
+def test_escape_like_neutralizes_wildcards() -> None:
+    assert escape_like("100%_test\\x") == "100\\%\\_test\\\\x"
+
+
+def test_api_key_enforced_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INVENTO_API_KEY", "super-secret-key")
+    get_settings.cache_clear()
+    try:
+        secured_app = create_app()
+        secured_app.dependency_overrides[get_db] = lambda: (yield _StubSession())
+        client = TestClient(secured_app)
+
+        # Public liveness still open
+        assert client.get("/api/v1/health/live").status_code == 200
+        # Missing/wrong key blocked
+        assert client.get("/api/v1/components").status_code == 401
+        assert (
+            client.get("/api/v1/components", headers={"X-API-Key": "wrong"}).status_code == 401
+        )
+        # Valid key allowed (stub DB returns 0 items)
+        res = client.get("/api/v1/components", headers={"X-API-Key": "super-secret-key"})
+        assert res.status_code == 200
+    finally:
+        get_settings.cache_clear()

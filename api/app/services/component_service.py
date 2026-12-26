@@ -1,7 +1,7 @@
 from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.models import (
     Box,
     Category,
@@ -23,7 +23,7 @@ from app.schemas.component import (
     GeneralUsageOut,
     PurchaseHistoryItem,
 )
-from app.utils.files import decode_base64_optional
+from app.utils.files import decode_base64_optional, escape_like
 
 
 def _stock_subqueries():
@@ -114,11 +114,11 @@ def list_components(
         .outerjoin(used, used.c.component_id == Component.component_id)
     )
     if search:
-        pattern = f"%{search}%"
+        pattern = f"%{escape_like(search)}%"
         flt = or_(
-            Component.name.ilike(pattern),
-            Category.category_name.ilike(pattern),
-            Box.box_label.ilike(pattern),
+            Component.name.ilike(pattern, escape="\\"),
+            Category.category_name.ilike(pattern, escape="\\"),
+            Box.box_label.ilike(pattern, escape="\\"),
         )
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
@@ -164,24 +164,35 @@ def get_component(db: Session, component_id: int) -> ComponentOut:
 
 def get_component_gist(db: Session) -> ComponentGist:
     purchased, used = _stock_subqueries()
-    stocks = db.scalars(
+    stock_expr = func.coalesce(purchased.c.purchased, 0) - func.coalesce(used.c.used, 0)
+    row = db.execute(
         select(
-            func.coalesce(purchased.c.purchased, 0) - func.coalesce(used.c.used, 0)
+            func.count(Component.component_id),
+            func.count(Component.component_id).filter(stock_expr > 0),
+            func.count(Component.component_id).filter((stock_expr > 0) & (stock_expr < 10)),
+            func.count(Component.component_id).filter(stock_expr <= 0),
         )
         .select_from(Component)
         .outerjoin(purchased, purchased.c.component_id == Component.component_id)
         .outerjoin(used, used.c.component_id == Component.component_id)
-    ).all()
-    total = len(stocks)
-    in_stock = sum(1 for s in stocks if s > 0)
-    low_stock = sum(1 for s in stocks if 0 < s < 10)
-    no_stock = sum(1 for s in stocks if s <= 0)
+    ).one()
     return ComponentGist(
-        total_items=total, in_stock=in_stock, low_stock=low_stock, no_stock=no_stock
+        total_items=int(row[0] or 0),
+        in_stock=int(row[1] or 0),
+        low_stock=int(row[2] or 0),
+        no_stock=int(row[3] or 0),
     )
 
 
+def _validate_component_refs(db: Session, category_id: int | None, box_id: int | None) -> None:
+    if category_id is not None and not db.get(Category, category_id):
+        raise NotFoundError(f"Category {category_id} not found")
+    if box_id is not None and not db.get(Box, box_id):
+        raise NotFoundError(f"Box {box_id} not found")
+
+
 def create_component(db: Session, payload: ComponentCreate) -> ComponentOut:
+    _validate_component_refs(db, payload.category_id, payload.box_id)
     comp = Component(
         name=payload.name,
         description=payload.description,
@@ -204,6 +215,7 @@ def update_component(
     if not comp:
         raise NotFoundError(f"Component {component_id} not found")
     data = payload.model_dump(exclude_unset=True)
+    _validate_component_refs(db, data.get("category_id"), data.get("box_id"))
     if "image_content_base64" in data:
         comp.image_content = decode_base64_optional(data.pop("image_content_base64"))
     for field, value in data.items():
@@ -216,7 +228,37 @@ def delete_component(db: Session, component_id: int) -> None:
     comp = db.get(Component, component_id)
     if not comp:
         raise NotFoundError(f"Component {component_id} not found")
+    in_orders = db.scalar(
+        select(OrderPart.order_part_id).where(OrderPart.component_id == component_id).limit(1)
+    )
+    if in_orders is not None:
+        raise ConflictError("Cannot delete component referenced by orders")
+    in_projects = db.scalar(
+        select(ProjectComponent.project_id)
+        .where(ProjectComponent.component_id == component_id)
+        .limit(1)
+    )
+    if in_projects is not None:
+        raise ConflictError("Cannot delete component used by projects")
+    in_usage = db.scalar(
+        select(GeneralUsage.usage_id).where(GeneralUsage.component_id == component_id).limit(1)
+    )
+    if in_usage is not None:
+        raise ConflictError("Cannot delete component with usage history")
     db.delete(comp)
+    db.commit()
+
+
+def delete_general_usage(db: Session, component_id: int, usage_id: int) -> None:
+    usage = db.scalar(
+        select(GeneralUsage).where(
+            GeneralUsage.usage_id == usage_id,
+            GeneralUsage.component_id == component_id,
+        )
+    )
+    if not usage:
+        raise NotFoundError(f"Usage record {usage_id} not found")
+    db.delete(usage)
     db.commit()
 
 

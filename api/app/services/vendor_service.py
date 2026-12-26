@@ -1,10 +1,29 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.models import Order, Vendor
 from app.schemas.vendor import VendorCreate, VendorMeta, VendorOut, VendorUpdate
-from app.utils.files import decode_base64_optional
+from app.utils.files import decode_base64_optional, escape_like
+
+
+def _vendor_to_out(v: Vendor, order_count: int = 0, total_spent: float = 0.0) -> VendorOut:
+    return VendorOut(
+        vendor_id=v.vendor_id,
+        vendor_name=v.vendor_name,
+        website=v.website,
+        contact_email=v.contact_email,
+        phone_number=v.phone_number,
+        vendor_icon_name=v.vendor_icon_name,
+        vendor_icon_type=v.vendor_icon_type,
+        icon_url=(
+            f"/api/v1/images/vendors/{v.vendor_id}"
+            if v.vendor_icon_type or v.vendor_icon_name
+            else None
+        ),
+        order_count=int(order_count or 0),
+        total_spent=float(total_spent or 0),
+    )
 
 
 def list_vendors(
@@ -27,8 +46,11 @@ def list_vendors(
     total_stmt = select(func.count(Vendor.vendor_id))
 
     if search:
-        pattern = f"%{search}%"
-        flt = or_(Vendor.vendor_name.ilike(pattern), Vendor.contact_email.ilike(pattern))
+        pattern = f"%{escape_like(search)}%"
+        flt = or_(
+            Vendor.vendor_name.ilike(pattern, escape="\\"),
+            Vendor.contact_email.ilike(pattern, escape="\\"),
+        )
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
 
@@ -36,26 +58,7 @@ def list_vendors(
     rows = db.execute(
         stmt.order_by(Vendor.vendor_name.asc()).offset(offset).limit(limit)
     ).all()
-    items = [
-        VendorOut(
-            vendor_id=v.vendor_id,
-            vendor_name=v.vendor_name,
-            website=v.website,
-            contact_email=v.contact_email,
-            phone_number=v.phone_number,
-            vendor_icon_name=v.vendor_icon_name,
-            vendor_icon_type=v.vendor_icon_type,
-            icon_url=(
-                f"/api/v1/images/vendors/{v.vendor_id}"
-                if v.vendor_icon_type or v.vendor_icon_name
-                else None
-            ),
-            order_count=int(cnt),
-            total_spent=float(spent),
-        )
-        for v, cnt, spent in rows
-    ]
-    return items, total
+    return [_vendor_to_out(v, int(cnt), float(spent)) for v, cnt, spent in rows], total
 
 
 def get_vendor(db: Session, vendor_id: int) -> VendorOut:
@@ -68,10 +71,7 @@ def get_vendor(db: Session, vendor_id: int) -> VendorOut:
             func.coalesce(func.sum(Order.total_cost), 0),
         ).where(Order.vendor_id == vendor_id)
     ).one()
-    out = VendorOut.model_validate(vendor)
-    out.order_count = int(cnt or 0)
-    out.total_spent = float(spent or 0)
-    return out
+    return _vendor_to_out(vendor, int(cnt or 0), float(spent or 0))
 
 
 def get_vendor_meta(db: Session) -> VendorMeta:
@@ -116,7 +116,7 @@ def create_vendor(db: Session, payload: VendorCreate) -> VendorOut:
     db.add(vendor)
     db.commit()
     db.refresh(vendor)
-    return VendorOut.model_validate(vendor)
+    return _vendor_to_out(vendor, 0, 0.0)
 
 
 def update_vendor(db: Session, vendor_id: int, payload: VendorUpdate) -> VendorOut:
@@ -139,5 +139,8 @@ def delete_vendor(db: Session, vendor_id: int) -> None:
     vendor = db.get(Vendor, vendor_id)
     if not vendor:
         raise NotFoundError(f"Vendor {vendor_id} not found")
+    in_use = db.scalar(select(Order.order_id).where(Order.vendor_id == vendor_id).limit(1))
+    if in_use is not None:
+        raise ConflictError("Cannot delete vendor with existing orders")
     db.delete(vendor)
     db.commit()

@@ -84,6 +84,30 @@ def add_project_component(
     return project_service.add_project_component(db, project_id, payload)
 
 
+@router.patch(
+    "/{project_id}/components/{component_id}",
+    response_model=ProjectComponentOut,
+)
+def update_project_component(
+    project_id: int,
+    component_id: int,
+    quantity_used: int = Query(gt=0),
+    db: Session = Depends(get_db),
+) -> ProjectComponentOut:
+    return project_service.update_project_component(db, project_id, component_id, quantity_used)
+
+
+@router.delete(
+    "/{project_id}/components/{component_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_project_component(
+    project_id: int, component_id: int, db: Session = Depends(get_db)
+) -> Response:
+    project_service.delete_project_component(db, project_id, component_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{project_id}/video", response_model=VideoOut)
 def get_project_video(project_id: int, db: Session = Depends(get_db)) -> VideoOut:
     return project_service.get_project_video(db, project_id)

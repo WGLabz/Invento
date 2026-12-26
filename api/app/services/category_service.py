@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models import Category, Component
 from app.schemas.category import CategoryCreate, CategoryMeta, CategoryOut, CategoryUpdate
+from app.utils.files import escape_like
 
 
 def list_categories(
@@ -20,7 +21,7 @@ def list_categories(
     total_stmt = select(func.count(Category.category_id))
 
     if search:
-        flt = Category.category_name.ilike(f"%{search}%")
+        flt = Category.category_name.ilike(f"%{escape_like(search)}%", escape="\\")
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
 
@@ -87,7 +88,7 @@ def get_category_meta(db: Session) -> CategoryMeta:
 
 def create_category(db: Session, payload: CategoryCreate) -> CategoryOut:
     existing = db.scalar(
-        select(Category).where(Category.category_name == payload.category_name)
+        select(Category).where(func.lower(Category.category_name) == payload.category_name.lower())
     )
     if existing:
         raise ConflictError(f"Category '{payload.category_name}' already exists")
@@ -102,6 +103,14 @@ def update_category(db: Session, category_id: int, payload: CategoryUpdate) -> C
     cat = db.get(Category, category_id)
     if not cat:
         raise NotFoundError(f"Category {category_id} not found")
+    existing = db.scalar(
+        select(Category).where(
+            func.lower(Category.category_name) == payload.category_name.lower(),
+            Category.category_id != category_id,
+        )
+    )
+    if existing:
+        raise ConflictError(f"Category '{payload.category_name}' already exists")
     cat.category_name = payload.category_name
     db.commit()
     db.refresh(cat)

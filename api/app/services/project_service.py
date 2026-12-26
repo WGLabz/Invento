@@ -24,6 +24,7 @@ from app.schemas.project import (
     VideoStatusOut,
     VideoUpdate,
 )
+from app.utils.files import escape_like
 
 
 def list_projects(
@@ -37,7 +38,7 @@ def list_projects(
     stmt = select(Project)
     total_stmt = select(func.count(Project.project_id))
     if search:
-        flt = Project.project_name.ilike(f"%{search}%")
+        flt = Project.project_name.ilike(f"%{escape_like(search)}%", escape="\\")
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
     if status:
@@ -162,7 +163,14 @@ def add_project_component(
     comp = db.get(Component, payload.component_id)
     if not comp:
         raise NotFoundError(f"Component {payload.component_id} not found")
-    existing = db.get(ProjectComponent, (project_id, payload.component_id))
+    existing = db.scalar(
+        select(ProjectComponent)
+        .where(
+            ProjectComponent.project_id == project_id,
+            ProjectComponent.component_id == payload.component_id,
+        )
+        .with_for_update()
+    )
     if existing:
         existing.quantity_used += payload.quantity_used
         pc = existing
@@ -182,6 +190,45 @@ def add_project_component(
         quantity_used=pc.quantity_used,
         date=pc.date,
     )
+
+
+def update_project_component(
+    db: Session, project_id: int, component_id: int, quantity_used: int
+) -> ProjectComponentOut:
+    pc = db.scalar(
+        select(ProjectComponent)
+        .where(
+            ProjectComponent.project_id == project_id,
+            ProjectComponent.component_id == component_id,
+        )
+        .with_for_update()
+    )
+    if not pc:
+        raise NotFoundError(f"Component {component_id} not found on project {project_id}")
+    comp = db.get(Component, component_id)
+    pc.quantity_used = quantity_used
+    db.commit()
+    db.refresh(pc)
+    return ProjectComponentOut(
+        project_id=pc.project_id,
+        component_id=pc.component_id,
+        component_name=comp.name if comp else None,
+        quantity_used=pc.quantity_used,
+        date=pc.date,
+    )
+
+
+def delete_project_component(db: Session, project_id: int, component_id: int) -> None:
+    pc = db.scalar(
+        select(ProjectComponent).where(
+            ProjectComponent.project_id == project_id,
+            ProjectComponent.component_id == component_id,
+        )
+    )
+    if not pc:
+        raise NotFoundError(f"Component {component_id} not found on project {project_id}")
+    db.delete(pc)
+    db.commit()
 
 
 def get_project_video(db: Session, project_id: int) -> VideoOut:

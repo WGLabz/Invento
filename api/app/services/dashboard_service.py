@@ -1,10 +1,20 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, union_all
 from sqlalchemy.orm import Session
 
-from app.models import Box, Category, Component, GeneralUsage, Order, Project, Vendor, Video
+from app.models import (
+    Box,
+    Category,
+    Component,
+    GeneralUsage,
+    Order,
+    Project,
+    ProjectComponent,
+    Vendor,
+    Video,
+)
 from app.schemas.dashboard import (
     ActivityItem,
     CategoryDistributionItem,
@@ -44,20 +54,30 @@ def get_stats(db: Session) -> DashboardStats:
 
 
 def get_top_components(db: Session, limit: int = 10) -> list[TopComponentItem]:
+    usage_union = union_all(
+        select(
+            GeneralUsage.component_id.label("component_id"),
+            GeneralUsage.quantity_used.label("quantity_used"),
+        ),
+        select(
+            ProjectComponent.component_id.label("component_id"),
+            ProjectComponent.quantity_used.label("quantity_used"),
+        ),
+    ).subquery()
     rows = db.execute(
         select(
             Component.component_id,
             Component.name,
             Category.category_name,
             Box.box_label,
-            func.coalesce(func.sum(GeneralUsage.quantity_used), 0).label("total_qty"),
-            func.count(GeneralUsage.usage_id).label("usage_cnt"),
+            func.coalesce(func.sum(usage_union.c.quantity_used), 0).label("total_qty"),
+            func.count().label("usage_cnt"),
         )
         .outerjoin(Category, Category.category_id == Component.category_id)
         .outerjoin(Box, Box.box_id == Component.box_id)
-        .join(GeneralUsage, GeneralUsage.component_id == Component.component_id)
+        .join(usage_union, usage_union.c.component_id == Component.component_id)
         .group_by(Component.component_id, Component.name, Category.category_name, Box.box_label)
-        .order_by(func.sum(GeneralUsage.quantity_used).desc())
+        .order_by(func.sum(usage_union.c.quantity_used).desc())
         .limit(limit)
     ).all()
     return [
@@ -122,7 +142,7 @@ def get_component_trend(db: Session) -> list[TrendItem]:
 
 
 def _format_time_ago(d: date) -> str:
-    days = (date.today() - d).days
+    days = (datetime.now(UTC).date() - d).days
     if days <= 0:
         return "Today"
     if days == 1:

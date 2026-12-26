@@ -1,17 +1,52 @@
+import hmac
+import json
+import logging
+import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.routers import api_router
 
+logger = logging.getLogger("invento.access")
+
+PUBLIC_PATHS = {
+    "/api/v1/health",
+    "/api/v1/health/live",
+    "/api/v1/health/ready",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+}
+
+
+def _configure_logging(level: str) -> None:
+    logging.basicConfig(
+        level=getattr(logging, level.upper(), logging.INFO),
+        format="%(message)s",
+    )
+
+
+def _extract_api_key(request: Request) -> str:
+    header_key = request.headers.get("x-api-key")
+    if header_key:
+        return header_key.strip()
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return ""
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    _configure_logging(settings.log_level)
 
     mcp_app = None
     if settings.mcp_enabled:
@@ -39,12 +74,57 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    @app.middleware("http")
+    async def request_context_and_auth(request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+        request.state.request_id = request_id
+        start = time.perf_counter()
+
+        api_key = settings.invento_api_key.strip()
+        path = request.url.path
+        if (
+            api_key
+            and request.method != "OPTIONS"
+            and path not in PUBLIC_PATHS
+            and (
+                path.startswith("/api/")
+                or path.startswith("/mcp")
+                or path.startswith("/uploads/")
+            )
+        ):
+            provided = _extract_api_key(request)
+            if not provided or not hmac.compare_digest(provided, api_key):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid or missing API key", "request_id": request_id},
+                    headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
+                )
+
+        response = await call_next(request)
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        response.headers["X-Request-ID"] = request_id
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        logger.info(
+            json.dumps(
+                {
+                    "event": "http_request",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": path,
+                    "status": response.status_code,
+                    "duration_ms": duration_ms,
+                }
+            )
+        )
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
+        expose_headers=["X-Request-ID", "ETag"],
     )
 
     register_exception_handlers(app)

@@ -127,6 +127,11 @@ def get_order_meta(db: Session) -> OrderMeta:
 
 
 def create_order(db: Session, payload: OrderCreate) -> OrderDetailOut:
+    if payload.vendor_id is not None and not db.get(Vendor, payload.vendor_id):
+        raise NotFoundError(f"Vendor {payload.vendor_id} not found")
+    for part in payload.parts:
+        if not db.get(Component, part.component_id):
+            raise NotFoundError(f"Component {part.component_id} not found")
     computed = sum((p.unit_cost * p.quantity_ordered for p in payload.parts), Decimal("0"))
     order = Order(
         vendor_id=payload.vendor_id,
@@ -154,7 +159,10 @@ def update_order(db: Session, order_id: int, payload: OrderUpdate) -> OrderDetai
     order = db.get(Order, order_id)
     if not order:
         raise NotFoundError(f"Order {order_id} not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("vendor_id") is not None and not db.get(Vendor, data["vendor_id"]):
+        raise NotFoundError(f"Vendor {data['vendor_id']} not found")
+    for field, value in data.items():
         setattr(order, field, value)
     db.commit()
     return get_order(db, order_id)

@@ -17,9 +17,16 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     database_url: str = "postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME"
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+    db_pool_recycle: int = 1800
+    db_connect_timeout: int = 10
+    db_statement_timeout_ms: int = 30000
     data_dir: Path = Path("../data")
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     mcp_enabled: bool = True
+    invento_api_key: str = ""
+    max_upload_bytes: int = 5 * 1024 * 1024
 
     @property
     def uploads_dir(self) -> Path:

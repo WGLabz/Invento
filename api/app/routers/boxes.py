@@ -32,6 +32,11 @@ def get_next_box_id(db: Session = Depends(get_db)) -> dict[str, int]:
     return {"next_id": box_service.get_next_box_id(db)}
 
 
+@router.get("/{box_id}", response_model=BoxOut)
+def get_box(box_id: int, db: Session = Depends(get_db)) -> BoxOut:
+    return box_service.get_box(db, box_id)
+
+
 @router.post("", response_model=BoxOut, status_code=status.HTTP_201_CREATED)
 def create_box(payload: BoxCreate, db: Session = Depends(get_db)) -> BoxOut:
     return box_service.create_box(db, payload)
