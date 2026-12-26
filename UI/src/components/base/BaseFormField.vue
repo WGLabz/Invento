@@ -148,27 +148,25 @@ const handleInput = (event) => {
     position: relative;
     width: 100%;
 
-    ::v-deep {
-      .v-field {
-        --v-field-border-color: var(--v-border-default);
-        --v-field-border-opacity: 1;
+    :deep(.v-field) {
+      --v-field-border-color: var(--v-border-default);
+      --v-field-border-opacity: 1;
 
-        &:hover:not(.v-field--error) {
-          --v-field-border-color: var(--v-border-dark);
-        }
-
-        &.v-field--focused:not(.v-field--error) {
-          --v-field-border-color: var(--v-primary);
-        }
-
-        &.v-field--error {
-          --v-field-border-color: var(--v-error);
-        }
+      &:hover:not(.v-field--error) {
+        --v-field-border-color: var(--v-border-dark);
       }
 
-      .v-input__control {
-        min-height: 40px;
+      &.v-field--focused:not(.v-field--error) {
+        --v-field-border-color: var(--v-primary);
       }
+
+      &.v-field--error {
+        --v-field-border-color: var(--v-error);
+      }
+    }
+
+    :deep(.v-input__control) {
+      min-height: 40px;
     }
   }
 

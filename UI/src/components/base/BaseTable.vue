@@ -263,7 +263,7 @@ watch(() => [props.page, props.itemsPerPage, props.sortBy], watchProps)
     background: var(--v-surface);
 
     // Header styling
-    ::v-deep thead {
+    :deep(thead) {
       background-color: var(--v-surfaceVariant);
       border-bottom: 1px solid var(--v-border-light);
 
@@ -281,7 +281,7 @@ watch(() => [props.page, props.itemsPerPage, props.sortBy], watchProps)
     }
 
     // Row styling
-    ::v-deep tbody {
+    :deep(tbody) {
       tr {
         border-bottom: 1px solid var(--v-border-light);
         transition: background-color 0.15s ease;
@@ -379,22 +379,18 @@ watch(() => [props.page, props.itemsPerPage, props.sortBy], watchProps)
 
   // Density variants
   &__table--compact {
-    ::v-deep {
-      td,
-      th {
-        padding: 8px 12px;
-        height: 40px;
-      }
+    :deep(td),
+    :deep(th) {
+      padding: 8px 12px;
+      height: 40px;
     }
   }
 
   &__table--expanded {
-    ::v-deep {
-      td,
-      th {
-        padding: 16px 20px;
-        height: 56px;
-      }
+    :deep(td),
+    :deep(th) {
+      padding: 16px 20px;
+      height: 56px;
     }
   }
 }
