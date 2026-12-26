@@ -36,6 +36,11 @@ def list_boxes(
             box_size=box.box_size,
             box_qr_file_type=box.box_qr_file_type,
             box_qr_filename=box.box_qr_filename,
+            qr_url=(
+                f"/api/v1/images/boxes/{box.box_id}"
+                if box.box_qr_file_type or box.box_qr_filename
+                else None
+            ),
             component_count=int(cnt),
         )
         for box, cnt in rows
@@ -53,7 +58,18 @@ def get_box_meta(db: Session) -> BoxMeta:
         )
         or 0
     )
-    return BoxMeta(total_boxes=total, used_boxes=used, empty_boxes=max(total - used, 0))
+    total_components = (
+        db.scalar(
+            select(func.count(Component.component_id)).where(Component.box_id.is_not(None))
+        )
+        or 0
+    )
+    return BoxMeta(
+        total_boxes=total,
+        used_boxes=used,
+        empty_boxes=max(total - used, 0),
+        total_components=total_components,
+    )
 
 
 def get_next_box_id(db: Session) -> int:

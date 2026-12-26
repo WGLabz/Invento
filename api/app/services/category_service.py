@@ -55,6 +55,20 @@ def get_category(db: Session, category_id: int) -> CategoryOut:
 
 def get_category_meta(db: Session) -> CategoryMeta:
     total = db.scalar(select(func.count(Category.category_id))) or 0
+    active = (
+        db.scalar(
+            select(func.count(func.distinct(Component.category_id))).where(
+                Component.category_id.is_not(None)
+            )
+        )
+        or 0
+    )
+    total_components = (
+        db.scalar(
+            select(func.count(Component.component_id)).where(Component.category_id.is_not(None))
+        )
+        or 0
+    )
     largest = db.scalar(
         select(Category.category_name)
         .outerjoin(Component, Component.category_id == Category.category_id)
@@ -62,7 +76,13 @@ def get_category_meta(db: Session) -> CategoryMeta:
         .order_by(func.count(Component.component_id).desc())
         .limit(1)
     )
-    return CategoryMeta(total_categories=total, largest_category=largest)
+    return CategoryMeta(
+        total_categories=total,
+        active_categories=active,
+        empty_categories=max(total - active, 0),
+        total_components=total_components,
+        largest_category=largest,
+    )
 
 
 def create_category(db: Session, payload: CategoryCreate) -> CategoryOut:

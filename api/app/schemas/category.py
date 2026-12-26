@@ -22,4 +22,7 @@ class CategoryOut(CategoryBase):
 
 class CategoryMeta(BaseModel):
     total_categories: int
+    active_categories: int = 0
+    empty_categories: int = 0
+    total_components: int = 0
     largest_category: str | None = None

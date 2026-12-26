@@ -24,6 +24,7 @@ class BoxOut(BoxBase):
     box_id: int
     box_qr_file_type: str | None = None
     box_qr_filename: str | None = None
+    qr_url: str | None = None
     component_count: int = 0
 
 
@@ -31,3 +32,4 @@ class BoxMeta(BaseModel):
     total_boxes: int
     used_boxes: int
     empty_boxes: int
+    total_components: int = 0

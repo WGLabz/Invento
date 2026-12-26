@@ -30,6 +30,7 @@ class VendorOut(VendorBase):
     vendor_id: int
     vendor_icon_name: str | None = None
     vendor_icon_type: str | None = None
+    icon_url: str | None = None
     order_count: int = 0
     total_spent: float = 0.0
 
@@ -37,4 +38,6 @@ class VendorOut(VendorBase):
 class VendorMeta(BaseModel):
     total_vendors: int
     active_vendors: int
+    total_orders: int = 0
+    vendors_with_icons: int = 0
     total_spent: float = 0.0

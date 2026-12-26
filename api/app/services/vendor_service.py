@@ -45,6 +45,11 @@ def list_vendors(
             phone_number=v.phone_number,
             vendor_icon_name=v.vendor_icon_name,
             vendor_icon_type=v.vendor_icon_type,
+            icon_url=(
+                f"/api/v1/images/vendors/{v.vendor_id}"
+                if v.vendor_icon_type or v.vendor_icon_name
+                else None
+            ),
             order_count=int(cnt),
             total_spent=float(spent),
         )
@@ -79,8 +84,23 @@ def get_vendor_meta(db: Session) -> VendorMeta:
         )
         or 0
     )
+    total_orders = db.scalar(select(func.count(Order.order_id))) or 0
+    with_icons = (
+        db.scalar(
+            select(func.count(Vendor.vendor_id)).where(
+                or_(Vendor.vendor_icon_type.is_not(None), Vendor.vendor_icon_name.is_not(None))
+            )
+        )
+        or 0
+    )
     spent = db.scalar(select(func.coalesce(func.sum(Order.total_cost), 0))) or 0
-    return VendorMeta(total_vendors=total, active_vendors=active, total_spent=float(spent))
+    return VendorMeta(
+        total_vendors=total,
+        active_vendors=active,
+        total_orders=total_orders,
+        vendors_with_icons=with_icons,
+        total_spent=float(spent),
+    )
 
 
 def create_vendor(db: Session, payload: VendorCreate) -> VendorOut:
