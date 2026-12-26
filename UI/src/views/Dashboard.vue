@@ -134,7 +134,7 @@
             <div class="pa-3">
               <div v-if="recentActivity.length === 0" class="empty-block py-8">
                 <v-icon size="24" color="#a1a1aa">mdi-clock-outline</v-icon>
-                <span>No recent activity in the last 90 days</span>
+                <span>No recent activity yet</span>
               </div>
 
               <div v-else class="activity-list">
@@ -272,52 +272,52 @@ onMounted(async () => {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #09090b;
+  color: var(--ink-primary);
   line-height: 1.2;
 }
 
 .page-subtitle {
   font-size: 13px;
-  color: #71717a;
+  color: var(--ink-muted);
   margin-top: 2px;
   margin-bottom: 0;
 }
 
 .kpi-card {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .kpi-card:hover {
-  border-color: #a1a1aa;
+  border-color: var(--border-strong);
 }
 
 .kpi-label {
   font-size: 12px;
   font-weight: 500;
-  color: #52525b;
+  color: var(--ink-secondary);
 }
 
 .kpi-value {
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #09090b;
+  color: var(--ink-primary);
   line-height: 1.2;
 }
 
 .kpi-meta {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
   margin-top: 4px;
 }
 
 .mini-stat {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -327,68 +327,68 @@ onMounted(async () => {
 }
 
 .mini-stat:hover {
-  border-color: #a1a1aa;
+  border-color: var(--border-strong);
 }
 
 .mini-stat-label {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
 }
 
 .mini-stat-value {
   font-size: 14px;
   font-weight: 600;
-  color: #09090b;
+  color: var(--ink-primary);
 }
 
 .panel-card {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
 }
 
 .panel-header {
   padding: 14px 16px;
-  border-bottom: 1px solid #e4e4e7;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .panel-title {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #09090b;
+  color: var(--ink-primary);
   margin: 0;
 }
 
 .panel-subtitle {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
   margin: 2px 0 0;
 }
 
 .cat-name {
   font-size: 13px;
   font-weight: 500;
-  color: #18181b;
+  color: var(--ink-primary);
 }
 
 .cat-count {
   font-size: 12px;
   font-weight: 500;
-  color: #09090b;
+  color: var(--ink-primary);
 }
 
 .bar-track {
   width: 100%;
   height: 6px;
-  background: #f4f4f5;
+  background: var(--bg-subtle);
   border-radius: 2px;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  background: #09090b;
+  background: var(--ink-primary);
   border-radius: 2px;
   transition: width 0.3s ease;
 }
@@ -398,20 +398,20 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   padding: 10px 12px;
-  background: #fafafa;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
   border-radius: 4px;
   font-size: 13px;
   font-weight: 500;
-  color: #09090b;
+  color: var(--ink-primary);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .action-tile:hover {
-  background: #09090b;
-  border-color: #09090b;
-  color: #ffffff;
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--bg-surface);
 }
 
 .activity-list {
@@ -424,7 +424,7 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   padding: 8px 6px;
-  border-bottom: 1px solid #f4f4f5;
+  border-bottom: 1px solid var(--bg-subtle);
 }
 
 .activity-row:last-child {
@@ -435,24 +435,24 @@ onMounted(async () => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #09090b;
+  background: var(--ink-primary);
   flex-shrink: 0;
 }
 
 .activity-title {
   font-size: 13px;
   font-weight: 500;
-  color: #09090b;
+  color: var(--ink-primary);
 }
 
 .activity-meta {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
 }
 
 .activity-time {
   font-size: 11px;
-  color: #a1a1aa;
+  color: var(--ink-muted);
 }
 
 .empty-block {

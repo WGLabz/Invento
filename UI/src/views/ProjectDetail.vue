@@ -37,7 +37,7 @@
             <v-card-text class="pa-6">
               <div class="d-flex align-center justify-space-between flex-wrap ga-4">
                 <div class="d-flex align-center ga-4 flex-1-1">
-                  <v-avatar :color="project.is_yt_project ? 'red' : 'indigo'" size="72">
+                  <v-avatar color="primary" size="56">
                     <v-icon size="40" color="white">
                       {{ project.is_yt_project ? 'mdi-youtube' : 'mdi-briefcase' }}
                     </v-icon>
@@ -71,7 +71,7 @@
                         <v-icon size="14" class="ml-1">mdi-pencil</v-icon>
                       </v-chip>
 
-                      <v-chip v-if="project.is_yt_project" color="red" size="small" variant="outlined">
+                      <v-chip v-if="project.is_yt_project" color="primary" size="small" variant="outlined">
                         <v-icon size="16" class="mr-1">mdi-youtube</v-icon>
                         YouTube Project
                       </v-chip>
@@ -150,7 +150,7 @@
             <v-card-text class="pa-6">
               <v-timeline side="end" density="compact" class="custom-timeline">
                 <v-timeline-item dot-color="primary" size="small" icon="mdi-calendar-start">
-                  <div class="d-flex justify-space-between align-center">
+                  <div class="d-flex justify-space-between align-center ga-4">
                     <strong>Project Started</strong>
                     <span class="text-caption text-medium-emphasis editable-date" @click="startEdit('start_date')"
                       tabindex="0" role="button" aria-label="Edit start date">
@@ -162,7 +162,7 @@
 
                 <v-timeline-item v-if="project.status === 'Completed'" dot-color="success" size="small"
                   icon="mdi-check-circle">
-                  <div class="d-flex justify-space-between align-center">
+                  <div class="d-flex justify-space-between align-center ga-4">
                     <strong>Project Completed</strong>
                     <span class="text-caption text-medium-emphasis editable-date" @click="startEdit('end_date')"
                       tabindex="0" role="button" aria-label="Edit end date">
@@ -173,7 +173,7 @@
                 </v-timeline-item>
 
                 <v-timeline-item v-else dot-color="secondary" size="small" icon="mdi-calendar-end">
-                  <div class="d-flex justify-space-between align-center">
+                  <div class="d-flex justify-space-between align-center ga-4">
                     <strong>Target End Date</strong>
                     <span class="text-caption text-medium-emphasis editable-date" @click="startEdit('end_date')"
                       tabindex="0" role="button" aria-label="Edit target end date">
@@ -190,7 +190,7 @@
           <v-card v-if="project.is_yt_project" elevation="0" class="content-card mb-6">
             <v-card-title class="pa-6 pb-4">
               <div class="d-flex align-center">
-                <v-icon size="24" class="mr-2" color="red">mdi-youtube</v-icon>
+                <v-icon size="24" class="mr-2" color="primary">mdi-youtube</v-icon>
                 <span class="text-h6 font-weight-bold">YouTube Video Details</span>
               </div>
             </v-card-title>
@@ -332,7 +332,7 @@
 
                 <div class="info-item">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Project Type</div>
-                  <v-chip :color="project.is_yt_project ? 'red' : 'grey'" size="small" variant="outlined">
+                  <v-chip :color="project.is_yt_project ? 'primary' : 'secondary'" size="small" variant="outlined">
                     {{ project.is_yt_project ? 'YouTube Project' : 'Regular Project' }}
                   </v-chip>
                 </div>
@@ -618,14 +618,19 @@
                 <!-- Component Name Column -->
                 <template #item.name="{ item }">
                   <div class="component-name-cell">
-                    <span class="component-name-text font-weight-semibold">{{ item.name }}</span>
+                    <router-link
+                      :to="{ name: 'ComponentDetail', params: { id: item.component_id ?? item.id } }"
+                      class="component-name-text font-weight-semibold text-decoration-none"
+                    >
+                      {{ item.name }}
+                    </router-link>
                   </div>
                 </template>
 
                 <!-- Category & Box Column -->
                 <template #item.category="{ item }">
                   <div class="category-cell">
-                    <v-chip size="small" color="blue-grey" variant="tonal" class="mb-1">
+                    <v-chip size="small" color="secondary" variant="tonal" class="mb-1">
                       {{ item.category_name }}
                     </v-chip>
                     <div class="text-caption text-medium-emphasis">
@@ -779,10 +784,10 @@ const getStatusColor = (status) => {
   const colors = {
     Planning: 'blue',
     'In Progress': 'orange',
-    Testing: 'purple',
+    Testing: 'secondary',
     Completed: 'green',
     'On Hold': 'grey',
-    Cancelled: 'red',
+    Cancelled: 'primary',
     Created: 'blue-grey'
   }
   return colors[status] || 'grey'

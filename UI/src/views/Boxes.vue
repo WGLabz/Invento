@@ -64,9 +64,7 @@
     </DataToolbar>
 
     <v-card elevation="0">
-      <div v-if="boxStore.loading && boxes.length === 0" class="d-flex justify-center py-12">
-        <v-progress-circular indeterminate color="primary" size="28" width="2" />
-      </div>
+      <SkeletonRows v-if="boxStore.loading && boxes.length === 0" :rows="6" />
 
       <EmptyState
         v-else-if="boxes.length === 0"
@@ -177,6 +175,7 @@ import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import BoxFormDialog from '@/components/dialogs/BoxFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 

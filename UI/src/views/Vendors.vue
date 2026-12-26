@@ -64,9 +64,7 @@
     </DataToolbar>
 
     <v-card elevation="0">
-      <div v-if="vendorStore.loading && vendors.length === 0" class="d-flex justify-center py-12">
-        <v-progress-circular indeterminate color="primary" size="28" width="2" />
-      </div>
+      <SkeletonRows v-if="vendorStore.loading && vendors.length === 0" :rows="6" />
 
       <EmptyState
         v-else-if="vendors.length === 0"
@@ -202,6 +200,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import VendorFormDialog from '@/components/dialogs/VendorFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 

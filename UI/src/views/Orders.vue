@@ -5,6 +5,9 @@
       :subtitle="`Track ${orderStore.meta.total_orders} orders and total spend`"
     >
       <template #actions>
+        <v-btn variant="outlined" prepend-icon="mdi-download-outline" :disabled="!orders.length" @click="exportCsv">
+          Export CSV
+        </v-btn>
         <v-btn color="primary" prepend-icon="mdi-plus" to="/purchaseorder">
           Create purchase
         </v-btn>
@@ -73,9 +76,7 @@
     </DataToolbar>
 
     <v-card elevation="0">
-      <div v-if="orderStore.loading && orders.length === 0" class="d-flex justify-center py-12">
-        <v-progress-circular indeterminate color="primary" size="28" width="2" />
-      </div>
+      <SkeletonRows v-if="orderStore.loading && orders.length === 0" :rows="8" />
 
       <EmptyState
         v-else-if="orders.length === 0"
@@ -207,6 +208,8 @@ import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import { exportToCsv } from '@/utils/exportCsv'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 
 const orderStore = useOrderStore()
@@ -231,6 +234,16 @@ const formatDate = (d) =>
 
 const formatCurrency = (val) =>
   `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(val || 0))}`
+
+const exportCsv = () =>
+  exportToCsv('invento-orders.csv', orders.value, [
+    { key: 'order_id', label: 'Order ID' },
+    { key: 'vendor_name', label: 'Vendor' },
+    { key: 'order_date', label: 'Date' },
+    { key: 'item_count', label: 'Items' },
+    { key: 'status', label: 'Status' },
+    { key: 'total_cost', label: 'Total Cost' },
+  ])
 
 const loadOrders = async () => {
   await Promise.all([

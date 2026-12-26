@@ -58,6 +58,6 @@ onBeforeUnmount(() => {
 .data-toolbar__search {
   flex: 1 1 260px;
   max-width: 440px;
-  background: #ffffff;
+  background: var(--bg-surface);
 }
 </style>

@@ -5,6 +5,9 @@
       :subtitle="`${stockGist.total_items} tracked electronic parts and modules`"
     >
       <template #actions>
+        <v-btn variant="outlined" prepend-icon="mdi-download-outline" :disabled="!stocks.length" @click="exportCsv">
+          Export CSV
+        </v-btn>
         <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
           Add component
         </v-btn>
@@ -18,6 +21,9 @@
           :value="stockGist.total_items"
           meta="Catalog entries"
           icon="mdi-cube-outline"
+          :active="stockFilter === null"
+          to="/components"
+          @click="setStockFilter(null)"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -26,6 +32,9 @@
           :value="stockGist.in_stock"
           meta="Available now"
           icon="mdi-check-circle-outline"
+          :active="stockFilter === 'in_stock'"
+          to="/components"
+          @click="setStockFilter('in_stock')"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -34,6 +43,9 @@
           :value="stockGist.low_stock"
           meta="Below 10 units"
           icon="mdi-alert-outline"
+          :active="stockFilter === 'low_stock'"
+          to="/components"
+          @click="setStockFilter('low_stock')"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -42,6 +54,9 @@
           :value="stockGist.no_stock"
           meta="Need reorder"
           icon="mdi-close-circle-outline"
+          :active="stockFilter === 'no_stock'"
+          to="/components"
+          @click="setStockFilter('no_stock')"
         />
       </v-col>
     </v-row>
@@ -53,9 +68,7 @@
     />
 
     <v-card elevation="0">
-      <div v-if="stockStore.loading && stocks.length === 0" class="d-flex justify-center py-12">
-        <v-progress-circular indeterminate color="primary" size="28" width="2" />
-      </div>
+      <SkeletonRows v-if="stockStore.loading && stocks.length === 0" :rows="8" />
 
       <EmptyState
         v-else-if="stocks.length === 0"
@@ -159,6 +172,8 @@ import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import { exportToCsv } from '@/utils/exportCsv'
 import ComponentFormDialog from '@/components/dialogs/ComponentFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 
@@ -170,6 +185,7 @@ const categoryStore = useCategoryStore()
 const page = ref(1)
 const itemsPerPage = 15
 const searchQuery = ref('')
+const stockFilter = ref(null)
 const failedImgs = reactive(new Set())
 
 const formDialog = ref(false)
@@ -186,6 +202,17 @@ const totalPages = computed(() => Math.max(1, Math.ceil((stockStore.totalItems |
 const formatCurrency = (val) =>
   `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(Number(val || 0))}`
 
+const exportCsv = () =>
+  exportToCsv('invento-components.csv', stocks.value, [
+    { key: 'component_id', label: 'ID' },
+    { key: 'name', label: 'Name' },
+    { key: 'category_name', label: 'Category' },
+    { key: 'box_label', label: 'Location' },
+    { key: 'stock', label: 'Qty' },
+    { key: 'avg_unit_price', label: 'Avg Price' },
+    { key: 'status', label: 'Status' },
+  ])
+
 const goToDetail = (item) => {
   const id = item.component_id ?? item.id
   if (id) router.push({ name: 'ComponentDetail', params: { id } })
@@ -193,9 +220,20 @@ const goToDetail = (item) => {
 
 const loadStocks = (force = true) =>
   stockStore.fetchStocks(
-    { page: page.value, itemsPerPage, search: searchQuery.value || '' },
+    {
+      page: page.value,
+      itemsPerPage,
+      search: searchQuery.value || '',
+      extraParams: stockFilter.value ? { stock_status: stockFilter.value } : {},
+    },
     force
   )
+
+const setStockFilter = (status) => {
+  stockFilter.value = status
+  page.value = 1
+  loadStocks(true)
+}
 
 const onSearch = () => {
   page.value = 1

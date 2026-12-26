@@ -64,9 +64,7 @@
     </DataToolbar>
 
     <v-card elevation="0">
-      <div v-if="projectStore.loading && projects.length === 0" class="d-flex justify-center py-12">
-        <v-progress-circular indeterminate color="primary" size="28" width="2" />
-      </div>
+      <SkeletonRows v-if="projectStore.loading && projects.length === 0" :rows="6" />
 
       <EmptyState
         v-else-if="projects.length === 0"
@@ -93,7 +91,7 @@
                 {{ proj.project_name }}
               </div>
               <p class="proj-desc flex-grow-1 mb-3">
-                {{ proj.description || 'No description' }}
+                {{ stripHtml(proj.description) || 'No description' }}
               </p>
 
               <div class="d-flex align-center justify-space-between pt-2 border-top-hairline text-caption text-medium-emphasis">
@@ -170,6 +168,7 @@ import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import ProjectFormDialog from '@/components/dialogs/ProjectFormDialog.vue'
 
 const router = useRouter()
@@ -191,6 +190,11 @@ const totalPages = computed(() => Math.max(1, Math.ceil((projectStore.totalItems
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not set'
+
+const stripHtml = (raw) => {
+  if (!raw) return ''
+  return raw.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim()
+}
 
 const loadProjects = () =>
   projectStore.fetchProjects({

@@ -46,27 +46,27 @@ const tone = computed(() => {
 }
 
 .status-badge--solid {
-  background: #09090b;
-  color: #ffffff;
-  border: 1px solid #09090b;
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  border: 1px solid var(--ink-primary);
 }
 
 .status-badge--outline {
-  background: #ffffff;
-  color: #18181b;
-  border: 1px solid #a1a1aa;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
 }
 
 .status-badge--subtle {
-  background: #f4f4f5;
-  color: #3f3f46;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-hairline);
 }
 
 .status-badge--muted {
-  background: #fafafa;
-  color: #71717a;
-  border: 1px dashed #d4d4d8;
+  background: var(--bg-canvas);
+  color: var(--ink-muted);
+  border: 1px dashed var(--border-strong);
 }
 
 .status-dot {

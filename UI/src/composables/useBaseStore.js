@@ -35,16 +35,18 @@ export function useBaseStore(storeName, apiService, options = {}) {
     const {
       page = 1,
       itemsPerPage: perPage = defaultItemsPerPage,
-      search: searchTerm = ''
+      search: searchTerm = '',
+      extraParams = {}
     } = fetchOptions
 
-    if (!forceRefresh && isCacheValid.value && !searchTerm && page === currentPage.value && perPage === itemsPerPage.value) {
+    if (!forceRefresh && isCacheValid.value && !searchTerm && page === currentPage.value && perPage === itemsPerPage.value && !Object.keys(extraParams).length) {
       return { items: items.value, total: totalItems.value }
     }
 
     const params = {
       page,
       page_size: Math.min(Math.max(Number(perPage) || defaultItemsPerPage, 1), 200),
+      ...extraParams,
     }
 
     if (searchTerm) {
