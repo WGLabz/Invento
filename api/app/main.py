@@ -1,14 +1,16 @@
 import json
 import logging
+import os
 import time
 import uuid
 from collections import defaultdict, deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
@@ -151,6 +153,27 @@ def create_app() -> FastAPI:
 
     if mcp_app is not None:
         app.mount("/mcp", mcp_app)
+
+    static_dir_env = os.getenv("STATIC_DIR", "").strip()
+    static_dir = Path(static_dir_env).resolve() if static_dir_env else None
+    if static_dir and static_dir.is_dir():
+        assets_dir = static_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+        index_html = static_dir / "index.html"
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str):
+            if full_path.startswith(("api/", "mcp", "uploads/")):
+                raise HTTPException(status_code=404, detail="Not found")
+            if full_path:
+                candidate = (static_dir / full_path).resolve()
+                if static_dir in candidate.parents and candidate.is_file():
+                    return FileResponse(candidate)
+            if index_html.is_file():
+                return FileResponse(index_html)
+            raise HTTPException(status_code=404, detail="Not found")
 
     return app
 

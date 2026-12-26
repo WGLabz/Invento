@@ -19,9 +19,14 @@ jobs:
       matrix:
         include:
           - component: api
+            image: invento-api
             dockerfile: docker/Dockerfile.api
           - component: ui
+            image: invento-ui
             dockerfile: docker/Dockerfile.ui
+          - component: monolith
+            image: invento
+            dockerfile: docker/Dockerfile.monolith
     steps:
       - uses: actions/checkout@v4
 
@@ -40,7 +45,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ steps.repo.outputs.owner }}/invento-${{ matrix.component }}
+          images: ghcr.io/${{ steps.repo.outputs.owner }}/${{ matrix.image }}
           flavor: |
             latest=auto
           tags: |

@@ -44,12 +44,12 @@
 
 ## Getting Started (Docker)
 
-No repo clone needed. Save the following as `docker-compose.yml` pointing at your external PostgreSQL database:
+Run Invento as a **single container** (UI + API + MCP) pointing at your external PostgreSQL database — no clone needed:
 
 ```yaml
 services:
-  api:
-    image: ghcr.io/wglabz/invento-api:latest
+  invento:
+    image: ghcr.io/wglabz/invento:latest
     environment:
       DATABASE_URL: postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
       DATA_DIR: /data
@@ -60,20 +60,11 @@ services:
       INVENTO_AUTH_SECRET: ""
       INVENTO_API_KEY: ""
       RATE_LIMIT_PER_MINUTE: "300"
-      CORS_ORIGINS: http://localhost:8080
       MCP_ENABLED: "true"
     volumes:
       - ./data:/data
     ports:
       - "8000:8000"
-    restart: unless-stopped
-
-  ui:
-    image: ghcr.io/wglabz/invento-ui:latest
-    ports:
-      - "8080:8080"
-    depends_on:
-      - api
     restart: unless-stopped
 ```
 
@@ -83,9 +74,11 @@ Start Invento:
 docker compose up -d
 ```
 
-- **Web UI:** `http://localhost:8080`
-- **MCP Endpoint:** `http://localhost:8080/mcp`
+- **Web UI:** `http://localhost:8000`
+- **MCP Endpoint:** `http://localhost:8000/mcp`
 - **API Docs:** `http://localhost:8000/docs`
+
+*(Separate images `ghcr.io/wglabz/invento-api` and `ghcr.io/wglabz/invento-ui` are also published for multi-container deployments.)*
 
 ---
 

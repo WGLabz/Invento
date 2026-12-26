@@ -162,3 +162,20 @@ def test_rate_limit_returns_429(monkeypatch: pytest.MonkeyPatch) -> None:
         assert client.get("/api/v1/health/live").status_code == 200
     finally:
         get_settings.cache_clear()
+
+
+def test_monolith_spa_serving_and_api_404(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    index = tmp_path / "index.html"
+    index.write_text("<html><body>Invento SPA</body></html>", encoding="utf-8")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        mono_app = create_app()
+        client = TestClient(mono_app)
+        res = client.get("/components/123")
+        assert res.status_code == 200
+        assert "Invento SPA" in res.text
+        # Unknown API route still returns 404, not index.html
+        assert client.get("/api/v1/does-not-exist").status_code == 404
+    finally:
+        get_settings.cache_clear()
