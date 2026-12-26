@@ -20,7 +20,19 @@ from app.services import (
     vendor_service,
 )
 
-mcp = FastMCP("Invento", streamable_http_path="/")
+mcp = FastMCP(
+    "Invento",
+    streamable_http_path="/",
+    instructions=(
+        "Invento manages a home electronics lab inventory (components, storage boxes, "
+        "categories, vendors, purchase orders, and projects). "
+        "Always resolve IDs first using read tools (search_components, list_boxes, "
+        "list_categories, list_vendors, list_projects) before calling write tools. "
+        "Stock is derived from delivered/ordered parts minus project and general usage. "
+        "Use restock_component to add stock, consume_for_project for project builds, "
+        "and log_general_usage for non-project bench consumption."
+    ),
+)
 
 
 def _clamp_limit(limit: int, default_max: int = 100) -> int:
