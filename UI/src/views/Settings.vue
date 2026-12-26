@@ -28,7 +28,7 @@
     <v-row>
       <!-- Appearance Settings -->
       <v-col cols="12" md="6">
-        <v-card elevation="2" class="rounded-lg mb-6">
+        <v-card elevation="0" class="rounded-lg mb-6">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
             <v-icon class="mr-3" color="primary">mdi-palette</v-icon>
             <span class="text-h6">Appearance</span>
@@ -82,7 +82,7 @@
         </v-card>
 
         <!-- Data & Performance -->
-        <v-card elevation="2" class="rounded-lg">
+        <v-card elevation="0" class="rounded-lg">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
             <v-icon class="mr-3" color="success">mdi-database</v-icon>
             <span class="text-h6">Data & Performance</span>
@@ -142,7 +142,7 @@
 
       <!-- Notifications & Auto-Refresh -->
       <v-col cols="12" md="6">
-        <v-card elevation="2" class="rounded-lg mb-6">
+        <v-card elevation="0" class="rounded-lg mb-6">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
             <v-icon class="mr-3" color="info">mdi-bell</v-icon>
             <span class="text-h6">Notifications</span>
@@ -173,9 +173,9 @@
         </v-card>
 
         <!-- Auto-Refresh Settings -->
-        <v-card elevation="2" class="rounded-lg mb-6">
+        <v-card elevation="0" class="rounded-lg mb-6">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
-            <v-icon class="mr-3" color="orange">mdi-refresh</v-icon>
+            <v-icon class="mr-3" color="secondary">mdi-refresh</v-icon>
             <span class="text-h6">Auto-Refresh</span>
           </v-card-title>
           <v-divider></v-divider>
@@ -194,7 +194,7 @@
                 </div>
                 <v-switch
                   v-model="settingsStore.autoRefresh"
-                  color="orange"
+                  color="secondary"
                   hide-details
                   @change="settingsStore.toggleAutoRefresh"
                 ></v-switch>
@@ -216,11 +216,11 @@
                 :step="10"
                 :disabled="!settingsStore.autoRefresh"
                 thumb-label
-                color="orange"
+                color="secondary"
                 @update:model-value="settingsStore.setRefreshInterval"
               >
                 <template v-slot:append>
-                  <v-chip size="small" color="orange">
+                  <v-chip size="small" color="secondary">
                     {{ settingsStore.refreshInterval }}s
                   </v-chip>
                 </template>
@@ -230,9 +230,9 @@
         </v-card>
 
         <!-- App Info -->
-        <v-card elevation="2" class="rounded-lg">
+        <v-card elevation="0" class="rounded-lg">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
-            <v-icon class="mr-3" color="purple">mdi-information</v-icon>
+            <v-icon class="mr-3" color="secondary">mdi-information</v-icon>
             <span class="text-h6">About</span>
           </v-card-title>
           <v-divider></v-divider>

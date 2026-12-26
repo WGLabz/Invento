@@ -63,12 +63,12 @@
                       {{ stock.category_name }}
                     </v-chip>
 
-                    <v-chip color="green" size="small" variant="outlined">
+                    <v-chip color="primary" size="small" variant="outlined">
                       <v-icon size="16" class="mr-1">mdi-package-variant</v-icon>
                       {{ stock.stock }} Units
                     </v-chip>
 
-                    <v-chip color="blue" size="small" variant="outlined">
+                    <v-chip color="primary" size="small" variant="outlined">
                       <v-icon size="16" class="mr-1">mdi-currency-inr</v-icon>
                       {{ formatCurrency(totalValue) }}
                     </v-chip>
@@ -119,7 +119,7 @@
                 <div class="stats-icon-wrapper info-gradient">
                   <v-icon color="white" size="24">mdi-chart-line</v-icon>
                 </div>
-                <v-chip size="small" color="blue" variant="tonal">Value</v-chip>
+                <v-chip size="small" color="primary" variant="tonal">Value</v-chip>
               </div>
               <div class="text-h5 font-weight-bold mb-1">{{ formatCurrency(totalValue) }}</div>
               <div class="text-caption text-medium-emphasis">Total Value</div>
@@ -829,22 +829,22 @@ onMounted(async () => {
 
 <style scoped>
 .stock-detail-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-card,
 .content-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   animation: fadeIn 0.5s ease-out;
 }
 
 /* Stats Cards */
 .stats-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
 }
@@ -859,8 +859,8 @@ onMounted(async () => {
 .image-upload-wrapper {
   position: relative;
   min-height: 300px;
-  border: 2px dashed #e8edf2;
-  border-radius: 12px;
+  border: 2px dashed #e4e4e7;
+  border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -872,7 +872,7 @@ onMounted(async () => {
 
 .image-upload-wrapper.dragging {
   border-color: #667eea;
-  background: rgba(102, 126, 234, 0.05);
+  background: rgba(17, 17, 17, 0.05);
 }
 
 .component-image {
@@ -886,7 +886,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   height: 300px;
-  background: #fafbfc;
+  background: #fafafa;
 }
 
 .image-overlay {
@@ -939,18 +939,18 @@ onMounted(async () => {
 .stats-icon-wrapper {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .primary-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
 }
 
 .success-gradient {
-  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
 }
 
 .warning-gradient {
@@ -958,7 +958,7 @@ onMounted(async () => {
 }
 
 .info-gradient {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
 }
 
 .description-content {

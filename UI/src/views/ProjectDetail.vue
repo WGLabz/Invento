@@ -76,12 +76,12 @@
                         YouTube Project
                       </v-chip>
 
-                      <v-chip color="indigo" size="small" variant="outlined">
+                      <v-chip color="secondary" size="small" variant="outlined">
                         <v-icon size="16" class="mr-1">mdi-chip</v-icon>
                         {{ project.component_count || 0 }} Components
                       </v-chip>
 
-                      <v-chip color="green" size="small" variant="outlined">
+                      <v-chip color="primary" size="small" variant="outlined">
                         <v-icon size="16" class="mr-1">mdi-currency-inr</v-icon>
                         {{ formatCurrency(project.total_cost || 0) }}
                       </v-chip>
@@ -172,7 +172,7 @@
                   </div>
                 </v-timeline-item>
 
-                <v-timeline-item v-else dot-color="orange" size="small" icon="mdi-calendar-end">
+                <v-timeline-item v-else dot-color="secondary" size="small" icon="mdi-calendar-end">
                   <div class="d-flex justify-space-between align-center">
                     <strong>Target End Date</strong>
                     <span class="text-caption text-medium-emphasis editable-date" @click="startEdit('end_date')"
@@ -273,7 +273,7 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Components Used</div>
                   <div class="info-value font-weight-medium">
-                    <v-icon size="18" class="mr-1" color="indigo">mdi-chip</v-icon>
+                    <v-icon size="18" class="mr-1" color="secondary">mdi-chip</v-icon>
                     {{ project.component_count || 0 }} items
                   </div>
                 </div>
@@ -342,9 +342,9 @@
           <v-card v-if="project.is_yt_project" elevation="0" class="content-card mb-6 video-timeline-card">
             <v-card-title class="pa-6 pb-4">
               <div class="d-flex align-center">
-                <v-icon size="24" class="mr-2" color="purple">mdi-history</v-icon>
+                <v-icon size="24" class="mr-2" color="secondary">mdi-history</v-icon>
                 <span class="text-h6 font-weight-bold">Video Status Timeline</span>
-                <v-chip v-if="videoStatusTimeline.length" size="small" color="purple" variant="flat" class="ml-2">
+                <v-chip v-if="videoStatusTimeline.length" size="small" color="secondary" variant="flat" class="ml-2">
                   {{ videoStatusTimeline.length }}
                 </v-chip>
               </div>
@@ -424,7 +424,7 @@
                   <div class="component-stats-grid">
                     <div class="stat-item">
                       <div class="stat-icon">
-                        <v-icon size="24" color="indigo">mdi-chip</v-icon>
+                        <v-icon size="24" color="secondary">mdi-chip</v-icon>
                       </div>
                       <div class="stat-content">
                         <div class="stat-label">Components</div>
@@ -434,7 +434,7 @@
                     <v-divider vertical class="mx-2" />
                     <div class="stat-item">
                       <div class="stat-icon">
-                        <v-icon size="24" color="green">mdi-currency-inr</v-icon>
+                        <v-icon size="24" color="primary">mdi-currency-inr</v-icon>
                       </div>
                       <div class="stat-content">
                         <div class="stat-label"> </div>
@@ -465,7 +465,7 @@
 
       <!-- ADD COMPONENT DIALOG - COMPACT VERSION -->
       <v-dialog v-model="showAddDialog" max-width="520" class="add-component-dialog">
-        <v-card elevation="2" rounded="xl" class="dialog-card">
+        <v-card elevation="0" rounded="xl" class="dialog-card">
           <!-- Dialog Header -->
           <v-toolbar color="primary" flat density="compact" class="dialog-header" rounded="t-xl">
             <v-icon size="24" class="mr-2">mdi-plus-circle</v-icon>
@@ -593,7 +593,7 @@
           <v-card elevation="0" class="content-card">
             <v-card-title class="pa-6 pb-4">
               <div class="d-flex align-center">
-                <v-icon size="24" class="mr-2" color="indigo">mdi-list-box</v-icon>
+                <v-icon size="24" class="mr-2" color="secondary">mdi-list-box</v-icon>
                 <span class="text-h6 font-weight-bold">Components Used</span>
               </div>
             </v-card-title>
@@ -649,7 +649,7 @@
 
                 <!-- Quantity Column -->
                 <template #item.quantity_used="{ item }">
-                  <v-chip color="indigo" variant="flat" size="small" class="font-weight-bold">
+                  <v-chip color="secondary" variant="flat" size="small" class="font-weight-bold">
                     {{ item.quantity_used }}
                   </v-chip>
                 </template>
@@ -674,7 +674,7 @@
                 <!-- No results state -->
                 <template #no-results>
                   <div class="text-center py-6">
-                    <v-icon size="48" color="orange">mdi-magnify-remove-outline</v-icon>
+                    <v-icon size="48" color="secondary">mdi-magnify-remove-outline</v-icon>
                     <div class="text-subtitle-1 text-medium-emphasis mt-2">No matching components found</div>
                   </div>
                 </template>
@@ -1114,14 +1114,14 @@ const formatTimelineDate = (dateString) => {
 
 <style scoped>
 .project-detail-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-card,
 .content-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   animation: fadeIn 0.5s ease-out;
 }
@@ -1196,7 +1196,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .video-embed {
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -1209,8 +1209,8 @@ const formatTimelineDate = (dateString) => {
 
 .component-header-card {
   border: 1px solid #e0e7f1;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #ffffff 0%, #f5f8fc 100%);
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   flex-shrink: 0;
 }
@@ -1265,7 +1265,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .add-component-btn {
-  border-radius: 12px !important;
+  border-radius: 4px !important;
   box-shadow: 0 2px 6px rgba(25, 118, 210, 0.15) !important;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
@@ -1279,15 +1279,15 @@ const formatTimelineDate = (dateString) => {
 /* ============= DIALOG STYLES ============= */
 
 .dialog-card {
-  border-radius: 16px !important;
+  border-radius: 6px !important;
   overflow: hidden;
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%) !important;
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%) !important;
   color: white;
   padding: 12px 16px !important;
-  border-radius: 16px 16px 0 0;
+  border-radius: 6px 6px 0 0;
 }
 
 .dialog-header :deep(.v-toolbar__title) {
@@ -1343,7 +1343,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .preview-card-compact {
-  background: linear-gradient(135deg, #f5f8fc 0%, #f0f4f8 100%) !important;
+  background: linear-gradient(135deg, #fafafa 0%, #f0f4f8 100%) !important;
   border: 1px solid #e0e7f1 !important;
   border-radius: 10px !important;
   padding: 10px;
@@ -1415,7 +1415,7 @@ const formatTimelineDate = (dateString) => {
   gap: 6px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #e8edf2;
+  border-top: 1px solid #e4e4e7;
 }
 
 /* ============= TABLE SECTION ============= */
@@ -1425,7 +1425,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .components-data-table :deep(thead) {
-  background: #f8f9fa;
+  background: #f4f4f5;
 }
 
 .components-data-table :deep(thead th) {
@@ -1487,7 +1487,7 @@ const formatTimelineDate = (dateString) => {
 .components-data-table :deep(.v-data-table-footer) {
   padding: 12px;
   border-top: 1px solid #e0e0e0;
-  background: #fafbfc;
+  background: #fafafa;
   font-size: 0.85rem;
 }
 
@@ -1561,9 +1561,9 @@ const formatTimelineDate = (dateString) => {
 }
 /* ✅ FIXED: No scrollbars in timeline */
 .video-timeline-card {
-  background: linear-gradient(135deg, #fdfbff 0%, #f8f9ff 100%);
+  background: linear-gradient(135deg, #fafafa 0%, #f8f9ff 100%);
   border: 1px solid #e8f0fe;
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden; /* ✅ Contain all children */
 }
 
@@ -1571,7 +1571,7 @@ const formatTimelineDate = (dateString) => {
 .timeline-header {
   background: rgba(156, 39, 176, 0.05);
   border: 1px solid rgba(156, 39, 176, 0.1);
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 16px;
   margin-bottom: 16px; /* ✅ Reduced gap */
   box-sizing: border-box;
@@ -1583,7 +1583,7 @@ const formatTimelineDate = (dateString) => {
   overflow-y: auto;
   overflow-x: hidden; /* ✅ Prevent horizontal scroll */
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f1f5f9;
+  scrollbar-color: #d4d4d8 #f1f5f9;
   padding: 0 8px; /* ✅ Reduced padding */
 }
 
@@ -1600,7 +1600,7 @@ const formatTimelineDate = (dateString) => {
 /* Timeline Item Content - Fixed width */
 .timeline-item-content {
   background: white;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 10px 14px; /* ✅ Reduced padding */
   margin: 2px 8px 2px 0 !important; /* ✅ Fixed margins */
   border-left: 4px solid transparent;
@@ -1655,7 +1655,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .enhanced-timeline::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 2px;
 }
 

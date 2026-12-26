@@ -253,7 +253,7 @@ watch(() => [props.page, props.itemsPerPage, props.sortBy], watchProps)
 .base-table {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
   background: var(--v-surface);
   border: 1px solid var(--v-border-light);

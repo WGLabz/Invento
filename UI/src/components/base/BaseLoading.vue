@@ -132,7 +132,7 @@ defineProps({
     width: 100%;
     padding: 16px;
     background: var(--v-surface);
-    border-radius: 12px;
+    border-radius: 4px;
     border: 1px solid var(--v-border-light);
   }
 

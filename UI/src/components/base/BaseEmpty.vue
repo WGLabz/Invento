@@ -105,7 +105,7 @@ defineEmits(['action'])
   text-align: center;
   min-height: 300px;
   background: var(--v-surfaceVariant);
-  border-radius: 12px;
+  border-radius: 4px;
 
   &__icon-container {
     display: flex;

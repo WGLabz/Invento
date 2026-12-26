@@ -210,11 +210,11 @@
 
               <!-- Stats -->
               <div class="d-flex flex-wrap ga-2 mb-3">
-                <v-chip size="x-small" variant="outlined" color="indigo">
+                <v-chip size="x-small" variant="outlined" color="secondary">
                   <v-icon size="14" class="mr-1">mdi-chip</v-icon>
                   {{ getComponentCount(project) }}
                 </v-chip>
-                <v-chip size="x-small" variant="outlined" color="green">
+                <v-chip size="x-small" variant="outlined" color="primary">
                   <v-icon size="14" class="mr-1">mdi-currency-inr</v-icon>
                   {{ formatCurrency(getTotalCost(project)) }}
                 </v-chip>
@@ -283,11 +283,11 @@
                     <v-icon size="12" class="mr-1">mdi-calendar</v-icon>
                     {{ formatDate(project.start_date) }}
                   </span>
-                  <v-chip size="x-small" variant="outlined" color="indigo">
+                  <v-chip size="x-small" variant="outlined" color="secondary">
                     <v-icon size="12" class="mr-1">mdi-chip</v-icon>
                     {{ getComponentCount(project) }}
                   </v-chip>
-                  <v-chip size="x-small" variant="outlined" color="green">
+                  <v-chip size="x-small" variant="outlined" color="primary">
                     <v-icon size="12" class="mr-1">mdi-currency-inr</v-icon>
                     {{ formatCurrency(getTotalCost(project)) }}
                   </v-chip>
@@ -505,13 +505,13 @@ onMounted(() => loadProjects())
 
 <style scoped>
 .projects-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .add-btn {
@@ -546,7 +546,7 @@ onMounted(() => loadProjects())
 }
 
 .search-btn {
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   min-width: 46px;
   width: 46px;
@@ -555,21 +555,21 @@ onMounted(() => loadProjects())
 }
 
 .view-toggle {
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 /* Main Card */
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
 }
 
 /* Project Card - Grid View */
 .project-card {
-  border: 1px solid #e8edf2;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 4px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
   height: 100%;
@@ -584,11 +584,11 @@ onMounted(() => loadProjects())
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(17, 17, 17, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .project-card:hover::before {
@@ -618,15 +618,15 @@ onMounted(() => loadProjects())
 
 /* Project List Card */
 .project-list-card {
-  border: 1px solid #e8edf2;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 4px;
   background: white;
   transition: all 0.3s ease;
   cursor: pointer;
 }
 
 .project-list-card:hover {
-  background: #f7f9fc;
+  background: #f4f4f5;
   border-color: #667eea;
   transform: translateX(6px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);

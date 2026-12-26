@@ -24,7 +24,7 @@
 
     <v-form ref="orderForm" v-model="valid" @submit.prevent="handleSubmit" lazy-validation>
       <!-- Order Information Card -->
-      <v-card elevation="1" class="content-card mb-4" rounded="lg">
+      <v-card elevation="0" class="content-card mb-4" rounded="lg">
         <v-card-title class="pa-4 bg-grey-lighten-5">
           <div class="d-flex align-center ga-2">
             <v-icon size="20" color="primary">mdi-information</v-icon>
@@ -86,7 +86,7 @@
       </v-card>
 
       <!-- Order Items Card -->
-      <v-card elevation="1" class="content-card mb-4" rounded="lg">
+      <v-card elevation="0" class="content-card mb-4" rounded="lg">
         <v-card-title class="pa-4 bg-grey-lighten-5">
           <div class="d-flex align-center justify-space-between">
             <div class="d-flex align-center ga-2">
@@ -204,7 +204,7 @@
       </v-card>
 
       <!-- Order Summary Card -->
-      <v-card elevation="1" class="content-card mb-4" rounded="lg">
+      <v-card elevation="0" class="content-card mb-4" rounded="lg">
         <v-card-title class="pa-4 bg-grey-lighten-5">
           <div class="d-flex align-center ga-2">
             <v-icon size="20" color="primary">mdi-calculator</v-icon>
@@ -249,7 +249,7 @@
       </v-card>
 
       <!-- Action Buttons -->
-      <v-card elevation="1" class="content-card" rounded="lg">
+      <v-card elevation="0" class="content-card" rounded="lg">
         <v-card-actions class="pa-4 justify-end ga-3">
           <v-btn color="primary" type="submit" :loading="saving" :disabled="!valid || form.items.length === 0"
             prepend-icon="mdi-check" rounded="0">
@@ -602,17 +602,17 @@ onMounted(async () => {
 
 <style scoped>
 .create-order-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .content-card {
-  border: 1px solid #e8edf2;
+  border: 1px solid #e4e4e7;
   background: white;
   transition: box-shadow 0.2s ease;
 }
@@ -633,11 +633,11 @@ onMounted(async () => {
 }
 
 .order-item-row:hover {
-  background: rgba(102, 126, 234, 0.03);
+  background: rgba(17, 17, 17, 0.03);
 }
 
 .summary-card {
-  border: 2px solid rgba(102, 126, 234, 0.2);
+  border: 2px solid rgba(17, 17, 17, 0.2);
 }
 
 .summary-row {

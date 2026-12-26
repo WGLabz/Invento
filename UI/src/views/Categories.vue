@@ -379,13 +379,13 @@ onMounted(() => loadCategories())
 
 <style scoped>
 .categories-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .add-category-btn {
@@ -406,7 +406,7 @@ onMounted(() => loadCategories())
 }
 
 .search-btn {
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   min-height: 46px;
   padding: 0 24px;
@@ -416,16 +416,16 @@ onMounted(() => loadCategories())
 
 /* Main Card */
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   overflow: hidden;
 }
 
 /* Table Header */
 .table-header {
-  background: #f8f9fa;
-  border-bottom: 2px solid #e8edf2;
+  background: #f4f4f5;
+  border-bottom: 2px solid #e4e4e7;
 }
 
 /* Table Body */
@@ -439,7 +439,7 @@ onMounted(() => loadCategories())
 }
 
 .table-row:hover {
-  background: #f7f9fc;
+  background: #f4f4f5;
 }
 
 .table-row.border-bottom {

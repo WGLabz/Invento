@@ -188,12 +188,12 @@ const handleSubmit = async () => {
 
 <style scoped>
 .category-dialog {
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: white;
 }
 

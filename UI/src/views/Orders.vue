@@ -78,7 +78,7 @@
               <div class="stats-icon-wrapper info-gradient">
                 <v-icon color="white" size="24">mdi-currency-inr</v-icon>
               </div>
-              <v-chip size="small" color="blue" variant="tonal">Total Spent</v-chip>
+              <v-chip size="small" color="primary" variant="tonal">Total Spent</v-chip>
             </div>
             <div class="text-h5 font-weight-bold mb-1">{{ formatCurrency(orderStore.meta[0]?.metadata?.totalSpent || 0)
               }}</div>
@@ -453,13 +453,13 @@ onMounted(() => loadOrders())
 
 <style scoped>
 .purchase-orders-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .add-btn {
@@ -469,8 +469,8 @@ onMounted(() => loadOrders())
 }
 
 .stats-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
 }
@@ -511,7 +511,7 @@ onMounted(() => loadOrders())
 .stats-icon-wrapper {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,11 +532,11 @@ onMounted(() => loadOrders())
 }
 
 .primary-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
 }
 
 .border-bottom {
-  border-bottom: 1px solid #e8edf2;
+  border-bottom: 1px solid #e4e4e7;
 }
 
 .vendor-avatar {
@@ -588,7 +588,7 @@ onMounted(() => loadOrders())
 }
 
 .success-gradient {
-  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
 }
 
 .warning-gradient {
@@ -596,7 +596,7 @@ onMounted(() => loadOrders())
 }
 
 .info-gradient {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
 }
 
 .search-wrapper {
@@ -610,7 +610,7 @@ onMounted(() => loadOrders())
 }
 
 .search-btn {
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -619,8 +619,8 @@ onMounted(() => loadOrders())
 }
 
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   overflow: hidden;
 }

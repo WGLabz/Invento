@@ -306,12 +306,12 @@ const handleSubmit = async () => {
 
 <style scoped>
 .box-dialog {
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: white;
 }
 
@@ -322,8 +322,8 @@ const handleSubmit = async () => {
 .qr-code-preview {
   width: 200px;
   height: 200px;
-  border-radius: 12px;
-  border: 2px solid #e8edf2;
+  border-radius: 4px;
+  border: 2px solid #e4e4e7;
   overflow: hidden;
   background: white;
   padding: 16px;

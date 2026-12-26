@@ -315,7 +315,7 @@ const handleSubmit = async () => {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: white;
 }
 
@@ -330,7 +330,7 @@ const handleSubmit = async () => {
 }
 
 .component-icon-display:hover {
-  border-color: rgba(102, 126, 234, 0.5);
+  border-color: rgba(17, 17, 17, 0.5);
   transform: scale(1.02);
 }
 
@@ -351,7 +351,7 @@ const handleSubmit = async () => {
   width: 46px;
   height: 46px;
   padding: 0 !important;
-  border-radius: 12px;
+  border-radius: 4px;
   flex-shrink: 0;
 }
 

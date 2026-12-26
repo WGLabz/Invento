@@ -438,13 +438,13 @@ onMounted(() => loadBoxes())
 
 <style scoped>
 .boxes-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .add-box-btn {
@@ -458,7 +458,7 @@ onMounted(() => loadBoxes())
   width: 100px;
   height: 100px;
   border-radius: 8px;
-  border: 2px solid #e8edf2;
+  border: 2px solid #e4e4e7;
   overflow: hidden;
   background: white;
   padding: 6px;
@@ -468,7 +468,7 @@ onMounted(() => loadBoxes())
 
 .qr-code-wrapper:hover {
   border-color: #667eea;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.15);
   transform: scale(1.03);
 }
 
@@ -476,7 +476,7 @@ onMounted(() => loadBoxes())
   width: 56px;
   height: 56px;
   border-radius: 8px;
-  border: 2px solid #e8edf2;
+  border: 2px solid #e4e4e7;
   overflow: hidden;
   background: white;
   padding: 4px;
@@ -486,7 +486,7 @@ onMounted(() => loadBoxes())
 
 .qr-code-wrapper-list:hover {
   border-color: #667eea;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.2);
   transform: scale(1.1);
 }
 
@@ -508,7 +508,7 @@ onMounted(() => loadBoxes())
 }
 
 .search-btn {
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   min-width: 46px;
   width: 46px;
@@ -517,21 +517,21 @@ onMounted(() => loadBoxes())
 }
 
 .view-toggle {
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 /* Main Card */
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
 }
 
 /* Box Card - Grid View */
 .box-card {
-  border: 1px solid #e8edf2;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 4px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
   height: 100%;
@@ -578,14 +578,14 @@ onMounted(() => loadBoxes())
 
 /* Box List Card */
 .box-list-card {
-  border: 1px solid #e8edf2;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 4px;
   background: white;
   transition: all 0.3s ease;
 }
 
 .box-list-card:hover {
-  background: #f7f9fc;
+  background: #f4f4f5;
   border-color: #d0d7de;
   transform: translateX(4px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);

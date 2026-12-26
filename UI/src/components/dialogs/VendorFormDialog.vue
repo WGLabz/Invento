@@ -354,12 +354,12 @@ async function submitForm() {
 
 <style scoped>
 .vendor-dialog {
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: white;
 }
 
@@ -416,7 +416,7 @@ async function submitForm() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(102, 126, 234, 0.9);
+  background: rgba(17, 17, 17, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;

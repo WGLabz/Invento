@@ -45,8 +45,8 @@ defineProps({
 
 <style scoped>
 .stat-card {
-  border: 1px solid #e8edf2;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 4px;
   transition: all 0.3s ease;
   background: white;
 }
@@ -67,23 +67,23 @@ defineProps({
 }
 
 .primary-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
 }
 
 .success-gradient {
-  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
 }
 
 .grey-gradient {
-  background: linear-gradient(135deg, #bdc3c7 0%, #95a5a6 100%);
+  background: linear-gradient(135deg, #52525b 0%, #71717a 100%);
 }
 
 .info-gradient {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
 }
 
 .warning-gradient {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #27272a 0%, #3f3f46 100%);
 }
 
 .error-gradient {

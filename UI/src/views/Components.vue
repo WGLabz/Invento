@@ -142,7 +142,7 @@
         </template>
 
         <template #item.location="{ item }">
-          <v-chip size="small" variant="outlined" color="indigo" prepend-icon="mdi-package-variant">
+          <v-chip size="small" variant="outlined" color="secondary" prepend-icon="mdi-package-variant">
             {{ item.box_label || 'Unassigned' }}
           </v-chip>
         </template>
@@ -403,18 +403,18 @@ onMounted(async () => {
 }
 
 .components-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .stats-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
 }
@@ -428,18 +428,18 @@ onMounted(async () => {
 .stats-icon-wrapper {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .primary-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
 }
 
 .success-gradient {
-  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
 }
 
 .warning-gradient {
@@ -480,8 +480,8 @@ onMounted(async () => {
 }
 
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   overflow: hidden;
 }

@@ -6,7 +6,7 @@
     :location="position"
     :class="['base-snackbar', `base-snackbar--${type}`]"
     rounded="lg"
-    :elevation="4"
+    :elevation="0"
   >
     <div class="base-snackbar__content">
       <v-icon size="20" class="base-snackbar__icon">

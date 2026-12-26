@@ -546,14 +546,14 @@ onMounted(() => {
 
 <style scoped>
 .vendors-page {
-  background: #fafbfc;
+  background: #fafafa;
   min-height: 100vh;
 }
 
 /* Header */
 .header-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
 }
 
 .add-vendor-btn {
@@ -564,8 +564,8 @@ onMounted(() => {
 
 /* Stats Cards */
 .stats-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
 }
@@ -579,32 +579,32 @@ onMounted(() => {
 .stats-icon-wrapper {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .primary-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
 }
 
 .success-gradient {
-  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
 }
 
 .warning-gradient {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #27272a 0%, #3f3f46 100%);
 }
 
 .info-gradient {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
 }
 
 /* Insight Cards */
 .insight-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
   transition: all 0.3s ease;
 }
@@ -624,7 +624,7 @@ onMounted(() => {
 }
 
 .vendor-avatar {
-  border: 2px solid #e8edf2;
+  border: 2px solid #e4e4e7;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
@@ -640,26 +640,26 @@ onMounted(() => {
 }
 
 .search-btn {
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .view-toggle {
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 /* Main Card */
 .main-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: white;
 }
 
 /* Vendor Cards */
 .vendor-card {
-  border: 1px solid #e8edf2;
-  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background: white;
   height: 100%;
@@ -679,7 +679,7 @@ onMounted(() => {
 
 .vendor-card:hover .vendor-card-avatar {
   border-color: #667eea;
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.2);
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.2);
 }
 
 .vendor-details {
@@ -688,13 +688,13 @@ onMounted(() => {
 
 /* List View */
 .vendor-list-item {
-  border: 1px solid #e8edf2;
+  border: 1px solid #e4e4e7;
   background: white;
   transition: all 0.3s ease;
 }
 
 .vendor-list-item:hover {
-  background: #f7f9fc;
+  background: #f4f4f5;
   border-color: #d0d7de;
   transform: translateX(4px);
 }
