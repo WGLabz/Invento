@@ -229,6 +229,50 @@
           </v-card-text>
         </v-card>
 
+        <!-- MCP & API Key -->
+        <v-card elevation="0" class="rounded-lg mb-6">
+          <v-card-title class="pa-5 pb-3 d-flex align-center">
+            <v-icon class="mr-3" color="primary">mdi-robot-outline</v-icon>
+            <span class="text-h6">MCP &amp; API Key</span>
+          </v-card-title>
+          <v-divider></v-divider>
+          <v-card-text class="pa-5">
+            <div class="text-caption text-medium-emphasis mb-1">MCP Endpoint URL</div>
+            <div class="d-flex ga-2 align-center mb-4">
+              <v-text-field
+                :model-value="mcpEndpoint"
+                readonly
+                hide-details
+              />
+              <v-btn variant="outlined" size="small" @click="copyText(mcpEndpoint, 'MCP URL copied')">
+                Copy
+              </v-btn>
+            </div>
+
+            <div class="text-caption text-medium-emphasis mb-1">
+              Browser API Key (optional — server key is configured via <code>INVENTO_API_KEY</code> in <code>.env</code>)
+            </div>
+            <div class="d-flex ga-2 align-center mb-4">
+              <v-text-field
+                v-model="apiKeyInput"
+                type="password"
+                placeholder="Paste INVENTO_API_KEY"
+                hide-details
+              />
+              <v-btn color="primary" size="small" @click="saveApiKey">Save</v-btn>
+              <v-btn v-if="apiKeyInput" variant="outlined" size="small" @click="clearApiKey">Clear</v-btn>
+            </div>
+
+            <div class="d-flex align-center justify-space-between mb-1">
+              <span class="text-caption text-medium-emphasis">AI Butler / MCP Client Config</span>
+              <v-btn variant="text" size="x-small" @click="copyText(mcpConfigSnippet, 'MCP config copied')">
+                Copy JSON
+              </v-btn>
+            </div>
+            <pre class="pa-3 rounded text-caption" style="background: var(--bg-canvas); border: 1px solid var(--border-hairline); overflow-x: auto;">{{ mcpConfigSnippet }}</pre>
+          </v-card-text>
+        </v-card>
+
         <!-- App Info -->
         <v-card elevation="0" class="rounded-lg">
           <v-card-title class="pa-5 pb-3 d-flex align-center">
@@ -341,7 +385,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useTheme } from 'vuetify'
 import { useSettingsStore } from '@/stores/settingsStore'
 
@@ -351,6 +395,45 @@ const settingsStore = useSettingsStore()
 const showResetDialog = ref(false)
 const showSuccessSnackbar = ref(false)
 const successMessage = ref('')
+const apiKeyInput = ref(typeof localStorage !== 'undefined' ? (localStorage.getItem('invento_api_key') || '') : '')
+
+const mcpEndpoint = computed(() => `${window.location.origin}/mcp`)
+const mcpConfigSnippet = computed(() =>
+  JSON.stringify(
+    {
+      mcpServers: {
+        invento: {
+          url: mcpEndpoint.value,
+          headers: {
+            'X-API-Key': apiKeyInput.value || '<INVENTO_API_KEY>',
+          },
+        },
+      },
+    },
+    null,
+    2
+  )
+)
+
+const saveApiKey = () => {
+  localStorage.setItem('invento_api_key', apiKeyInput.value.trim())
+  showSuccess('API key saved locally')
+}
+
+const clearApiKey = () => {
+  apiKeyInput.value = ''
+  localStorage.removeItem('invento_api_key')
+  showSuccess('API key cleared')
+}
+
+const copyText = async (text, msg) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    showSuccess(msg)
+  } catch {
+    showSuccess('Copy failed — select and copy manually')
+  }
+}
 
 // Handle dark mode toggle
 const handleDarkModeToggle = () => {

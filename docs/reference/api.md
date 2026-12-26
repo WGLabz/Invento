@@ -23,9 +23,6 @@ All REST endpoints are prefixed with `/api/v1/`. When `INVENTO_API_KEY` is confi
 
 ## Built-in MCP Tools (`/mcp`)
 
-- `ping`
-- `inventory_summary`
-- `search_components(query, limit)`
-- `list_boxes(query, limit)`
-- `list_projects(status, limit)`
-- `list_orders(status, limit)`
+**Read tools:** `ping`, `inventory_summary`, `search_components(query, stock_status, limit)`, `get_component(component_id)`, `list_boxes(query, limit)`, `list_categories(query, limit)`, `list_vendors(query, limit)`, `list_projects(status, limit)`, `get_project(project_id)`, `list_orders(status, limit)`, `get_order(order_id)`.
+
+**Write tools:** `create_component`, `update_component`, `restock_component`, `consume_for_project`, `log_general_usage`, `create_box`, `create_category`, `create_vendor`, `create_project`.
