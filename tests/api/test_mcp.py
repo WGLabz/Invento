@@ -21,6 +21,7 @@ def test_mcp_initialize_endpoint_mounted_at_root(monkeypatch: pytest.MonkeyPatch
     headers = {
         "Accept": "application/json, text/event-stream",
         "Content-Type": "application/json",
+        "Host": "192.168.0.7:8000",
     }
     try:
         with TestClient(app, base_url="http://127.0.0.1:8000") as client:

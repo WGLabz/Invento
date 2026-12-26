@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("../data")
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     mcp_enabled: bool = True
+    mcp_allowed_hosts: str = ""
     auto_migrate: bool = True
     invento_api_key: str = ""
     invento_username: str = ""
@@ -52,6 +53,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def mcp_allowed_host_list(self) -> list[str]:
+        return [host.strip() for host in self.mcp_allowed_hosts.split(",") if host.strip()]
 
 
 @lru_cache

@@ -100,6 +100,7 @@ Default ports: UI on `http://localhost:8080`, API/MCP on `http://localhost:8000`
 | `INVENTO_API_KEY` | No | `""` | API key for MCP clients and scripts (`X-API-Key` or `Authorization: Bearer`). |
 | `RATE_LIMIT_PER_MINUTE` | No | `300` | Per-IP rate limit in requests/minute (`0` to disable). |
 | `MCP_ENABLED` | No | `true` | Enable or disable the built-in MCP server at `/mcp`. |
+| `MCP_ALLOWED_HOSTS` | No | `""` | Optional comma-separated `Host` allowlist for MCP DNS-rebinding protection (e.g. `192.168.0.7:*,localhost:*`). Leave empty to allow LAN/Docker IP access. |
 | `CORS_ORIGINS` | No | `http://localhost:5173,http://localhost:8080` | Comma-separated allowed CORS origins. |
 | `UI_PORT` | No | `8080` | Host port for the UI container (multi-container Compose only). |
 | `API_PORT` | No | `8000` | Host port for the API container (multi-container Compose only). |

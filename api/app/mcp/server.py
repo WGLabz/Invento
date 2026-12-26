@@ -2,7 +2,9 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
+from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.schemas.box import BoxCreate, BoxUpdate
 from app.schemas.category import CategoryCreate, CategoryUpdate
@@ -20,9 +22,22 @@ from app.services import (
     vendor_service,
 )
 
+
+def _build_transport_security() -> TransportSecuritySettings:
+    allowed_hosts = get_settings().mcp_allowed_host_list
+    if allowed_hosts:
+        return TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=allowed_hosts,
+        )
+    # Self-hosted LAN/Docker deployments connect via IP or reverse-proxy Host headers.
+    return TransportSecuritySettings(enable_dns_rebinding_protection=False)
+
+
 mcp = FastMCP(
     "Invento",
     streamable_http_path="/",
+    transport_security=_build_transport_security(),
     instructions=(
         "Invento manages a home electronics lab inventory (components, storage boxes, "
         "categories, vendors, purchase orders, and projects). "
