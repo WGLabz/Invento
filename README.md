@@ -6,8 +6,8 @@
 
 [![CI](https://github.com/WGLabz/Invento/actions/workflows/ci.yml/badge.svg)](https://github.com/WGLabz/Invento/actions/workflows/ci.yml)
 [![Release](https://github.com/WGLabz/Invento/actions/workflows/release.yml/badge.svg)](https://github.com/WGLabz/Invento/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/release-v0.2.0-09090B?style=flat-square)](https://github.com/WGLabz/Invento/releases)
-[![MCP](https://img.shields.io/badge/MCP-20_tools-09090B?style=flat-square)](docs/reference/api.md)
+[![Version](https://img.shields.io/badge/release-v0.2.3-09090B?style=flat-square)](https://github.com/WGLabz/Invento/releases)
+[![MCP](https://img.shields.io/badge/MCP-36_tools-09090B?style=flat-square)](docs/reference/api.md)
 [![Docs](https://img.shields.io/badge/docs-Read_the_Docs-09090B?style=flat-square)](docs/index.md)
 [![Arch](https://img.shields.io/badge/docker-amd64_%7C_arm64-09090B?style=flat-square)](docker/docker-compose.yml)
 
@@ -25,7 +25,7 @@
 - **2-Click Restock & Consume** — inline `+` / `−` actions with instant **Undo**, right from the Components table.
 - **Zero-Navigation Quick Add** — topbar `+ Add` menu and `Ctrl+K` Command Palette create components (with images, inline category & box), containers, categories, and vendors from anywhere.
 - **A4 QR Label Printing** — generate printable A4 sticker sheets sized in inches for your storage boxes.
-- **Built-in AI Butler (MCP)** — 20 read & write tools exposed at `/mcp` for AI assistants.
+- **Built-in AI Butler (MCP)** — 36 read, write, and delete tools exposed at `/mcp` for AI assistants.
 - **Optional Auth & Auto-Migrations** — env-configured username/password login, API key auth, and automatic Alembic migrations on startup.
 
 ---

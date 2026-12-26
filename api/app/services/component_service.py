@@ -1,7 +1,7 @@
 from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.models import (
     Box,
     Category,
@@ -86,9 +86,16 @@ def list_components(
     *,
     search: str | None = None,
     stock_status: str | None = None,
+    category_id: int | None = None,
+    box_id: int | None = None,
+    sort_by: str = "name",
     offset: int = 0,
     limit: int = 25,
 ) -> tuple[list[ComponentOut], int]:
+    if stock_status and stock_status not in {"in_stock", "low_stock", "no_stock"}:
+        raise BadRequestError(
+            f"Invalid stock_status '{stock_status}'. Expected: in_stock, low_stock, no_stock."
+        )
     purchased, used = _stock_subqueries()
     stock_expr = func.coalesce(purchased.c.purchased, 0) - func.coalesce(used.c.used, 0)
     stmt = (
@@ -123,6 +130,14 @@ def list_components(
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
 
+    if category_id is not None:
+        stmt = stmt.where(Component.category_id == category_id)
+        total_stmt = total_stmt.where(Component.category_id == category_id)
+
+    if box_id is not None:
+        stmt = stmt.where(Component.box_id == box_id)
+        total_stmt = total_stmt.where(Component.box_id == box_id)
+
     if stock_status == "in_stock":
         stmt = stmt.where(stock_expr > 0)
         total_stmt = total_stmt.where(stock_expr > 0)
@@ -134,8 +149,19 @@ def list_components(
         stmt = stmt.where(stock_expr <= 0)
         total_stmt = total_stmt.where(stock_expr <= 0)
 
+    order_map = {
+        "name": Component.name.asc(),
+        "stock_asc": stock_expr.asc(),
+        "stock_desc": stock_expr.desc(),
+        "newest": Component.component_id.desc(),
+    }
+    if sort_by not in order_map:
+        raise BadRequestError(
+            f"Invalid sort_by '{sort_by}'. Expected: {', '.join(order_map)}."
+        )
+
     total = db.scalar(total_stmt) or 0
-    rows = db.execute(stmt.order_by(Component.name.asc()).offset(offset).limit(limit)).all()
+    rows = db.execute(stmt.order_by(order_map[sort_by]).offset(offset).limit(limit)).all()
     return [_to_out(*row) for row in rows], total
 
 
@@ -313,6 +339,68 @@ def list_purchase_history(db: Session, component_id: int) -> list[PurchaseHistor
         )
         for op, o, v in rows
     ]
+
+
+def list_usage_history(
+    db: Session,
+    *,
+    search: str | None = None,
+    component_id: int | None = None,
+    limit: int = 25,
+) -> list[dict]:
+    """Return combined project + general usage events, newest first."""
+    proj_stmt = (
+        select(ProjectComponent, Project, Component.name)
+        .join(Project, ProjectComponent.project_id == Project.project_id)
+        .join(Component, Component.component_id == ProjectComponent.component_id)
+    )
+    gen_stmt = select(GeneralUsage, Component.name).join(
+        Component, Component.component_id == GeneralUsage.component_id
+    )
+    if component_id is not None:
+        proj_stmt = proj_stmt.where(ProjectComponent.component_id == component_id)
+        gen_stmt = gen_stmt.where(GeneralUsage.component_id == component_id)
+    if search:
+        pattern = f"%{escape_like(search)}%"
+        proj_stmt = proj_stmt.where(Component.name.ilike(pattern, escape="\\"))
+        gen_stmt = gen_stmt.where(Component.name.ilike(pattern, escape="\\"))
+
+    events: list[dict] = []
+    for pc, proj, cname in db.execute(proj_stmt).all():
+        eff_date = pc.date or proj.end_date or proj.start_date
+        events.append(
+            {
+                "usage_type": "project",
+                "component_id": pc.component_id,
+                "component_name": cname,
+                "quantity_used": pc.quantity_used,
+                "date": eff_date.isoformat() if eff_date else None,
+                "project_id": proj.project_id,
+                "project_name": proj.project_name,
+                "project_status": proj.status,
+                "usage_id": None,
+                "purpose": None,
+            }
+        )
+    for gu, cname in db.execute(gen_stmt).all():
+        eff_date = gu.usage_date.date() if gu.usage_date else None
+        events.append(
+            {
+                "usage_type": "general",
+                "component_id": gu.component_id,
+                "component_name": cname,
+                "quantity_used": gu.quantity_used,
+                "date": eff_date.isoformat() if eff_date else None,
+                "project_id": None,
+                "project_name": None,
+                "project_status": None,
+                "usage_id": gu.usage_id,
+                "purpose": gu.purpose,
+            }
+        )
+
+    events.sort(key=lambda e: e["date"] or "", reverse=True)
+    return events[:limit]
 
 
 def list_project_usage(db: Session, component_id: int) -> list[ComponentProjectUsageItem]:

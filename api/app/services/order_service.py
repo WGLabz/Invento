@@ -3,7 +3,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.models import Category, Component, Order, OrderPart, Vendor
 from app.schemas.order import (
     OrderCreate,
@@ -16,8 +16,23 @@ from app.schemas.order import (
 
 
 def list_orders(
-    db: Session, *, status: str | None = None, offset: int = 0, limit: int = 25
+    db: Session,
+    *,
+    status: str | None = None,
+    sort_by: str = "newest",
+    offset: int = 0,
+    limit: int = 25,
 ) -> tuple[list[OrderOut], int]:
+    order_map = {
+        "newest": (Order.order_date.desc().nulls_last(), Order.order_id.desc()),
+        "oldest": (Order.order_date.asc().nulls_last(), Order.order_id.asc()),
+        "cost_desc": (Order.total_cost.desc().nulls_last(), Order.order_id.desc()),
+        "cost_asc": (Order.total_cost.asc().nulls_last(), Order.order_id.asc()),
+    }
+    if sort_by not in order_map:
+        raise BadRequestError(
+            f"Invalid sort_by '{sort_by}'. Expected: {', '.join(order_map)}."
+        )
     part_stats = (
         select(
             OrderPart.order_id,
@@ -46,9 +61,7 @@ def list_orders(
 
     total = db.scalar(total_stmt) or 0
     rows = db.execute(
-        stmt.order_by(Order.order_date.desc().nulls_last(), Order.order_id.desc())
-        .offset(offset)
-        .limit(limit)
+        stmt.order_by(*order_map[sort_by]).offset(offset).limit(limit)
     ).all()
     items = [
         OrderOut(

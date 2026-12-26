@@ -25,11 +25,16 @@ def test_mcp_initialize_endpoint_mounted_at_root(monkeypatch: pytest.MonkeyPatch
     try:
         with TestClient(app, base_url="http://127.0.0.1:8000") as client:
             response = client.post("/mcp/", json=payload, headers=headers)
+            no_slash_response = client.post(
+                "/mcp", json=payload, headers=headers, follow_redirects=False
+            )
     finally:
         get_settings.cache_clear()
 
     assert response.status_code == 200
     assert "Invento" in response.text
+    assert no_slash_response.status_code == 200
+    assert "Invento" in no_slash_response.text
 
 
 def test_mcp_exposes_read_and_write_tools() -> None:
@@ -37,8 +42,11 @@ def test_mcp_exposes_read_and_write_tools() -> None:
 
     names = {tool.name for tool in mcp._tool_manager.list_tools()}
     expected = {
+        # Read
         "ping",
         "inventory_summary",
+        "recent_activities",
+        "list_component_usage",
         "search_components",
         "get_component",
         "list_boxes",
@@ -48,14 +56,47 @@ def test_mcp_exposes_read_and_write_tools() -> None:
         "get_project",
         "list_orders",
         "get_order",
+        # Write / update
         "create_component",
         "update_component",
         "restock_component",
+        "create_order",
+        "update_order",
         "consume_for_project",
         "log_general_usage",
         "create_box",
+        "update_box",
         "create_category",
+        "update_category",
         "create_vendor",
+        "update_vendor",
         "create_project",
+        "update_project",
+        # Delete / undo
+        "delete_component",
+        "remove_project_component",
+        "delete_general_usage",
+        "delete_order",
+        "delete_project",
+        "delete_box",
+        "delete_category",
+        "delete_vendor",
     }
     assert expected.issubset(names)
+
+
+def test_list_services_reject_invalid_filters_and_sort() -> None:
+    from app.core.exceptions import BadRequestError
+    from app.services import component_service, order_service, project_service
+
+    with pytest.raises(BadRequestError, match="stock_status"):
+        component_service.list_components(None, stock_status="bogus")  # type: ignore[arg-type]
+
+    with pytest.raises(BadRequestError, match="sort_by"):
+        component_service.list_components(None, sort_by="bogus")  # type: ignore[arg-type]
+
+    with pytest.raises(BadRequestError, match="sort_by"):
+        order_service.list_orders(None, sort_by="bogus")  # type: ignore[arg-type]
+
+    with pytest.raises(BadRequestError, match="sort_by"):
+        project_service.list_projects(None, sort_by="bogus")  # type: ignore[arg-type]

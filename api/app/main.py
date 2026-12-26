@@ -70,7 +70,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.0",
+        version="0.2.3",
         debug=settings.debug,
         lifespan=lifespan,
     )
@@ -117,6 +117,11 @@ def create_app() -> FastAPI:
                 content={"detail": "Authentication required", "request_id": request_id},
                 headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
             )
+
+        if mcp_app is not None and path == "/mcp":
+            # Avoid Starlette Mount's 307 redirect leaking backend host behind proxies.
+            request.scope["path"] = "/mcp/"
+            request.scope["raw_path"] = b"/mcp/"
 
         response = await call_next(request)
         duration_ms = round((time.perf_counter() - start) * 1000, 2)

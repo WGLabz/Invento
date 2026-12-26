@@ -1,7 +1,9 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.models import (
     Box,
     Category,
@@ -32,9 +34,19 @@ def list_projects(
     *,
     search: str | None = None,
     status: str | None = None,
+    sort_by: str = "newest",
     offset: int = 0,
     limit: int = 25,
 ) -> tuple[list[ProjectOut], int]:
+    order_map = {
+        "newest": Project.project_id.desc(),
+        "oldest": Project.project_id.asc(),
+        "name": Project.project_name.asc(),
+    }
+    if sort_by not in order_map:
+        raise BadRequestError(
+            f"Invalid sort_by '{sort_by}'. Expected: {', '.join(order_map)}."
+        )
     stmt = select(Project)
     total_stmt = select(func.count(Project.project_id))
     if search:
@@ -46,7 +58,7 @@ def list_projects(
         total_stmt = total_stmt.where(Project.status == status)
 
     total = db.scalar(total_stmt) or 0
-    rows = db.scalars(stmt.order_by(Project.project_id.desc()).offset(offset).limit(limit)).all()
+    rows = db.scalars(stmt.order_by(order_map[sort_by]).offset(offset).limit(limit)).all()
     return [ProjectOut.model_validate(r) for r in rows], total
 
 
@@ -173,12 +185,14 @@ def add_project_component(
     )
     if existing:
         existing.quantity_used += payload.quantity_used
+        existing.date = datetime.now(UTC).date()
         pc = existing
     else:
         pc = ProjectComponent(
             project_id=project_id,
             component_id=payload.component_id,
             quantity_used=payload.quantity_used,
+            date=datetime.now(UTC).date(),
         )
         db.add(pc)
     db.commit()

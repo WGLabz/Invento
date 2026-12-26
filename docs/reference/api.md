@@ -23,6 +23,10 @@ All REST endpoints are prefixed with `/api/v1/`. When `INVENTO_API_KEY` is confi
 
 ## Built-in MCP Tools (`/mcp`)
 
-**Read tools:** `ping`, `inventory_summary`, `search_components(query, stock_status, limit)`, `get_component(component_id)`, `list_boxes(query, limit)`, `list_categories(query, limit)`, `list_vendors(query, limit)`, `list_projects(status, limit)`, `get_project(project_id)`, `list_orders(status, limit)`, `get_order(order_id)`.
+**36 tools** exposed at `/mcp` (both `/mcp` and `/mcp/` work without redirect).
 
-**Write tools:** `create_component`, `update_component`, `restock_component`, `consume_for_project`, `log_general_usage`, `create_box`, `create_category`, `create_vendor`, `create_project`.
+**Read tools (13):** `ping`, `inventory_summary`, `recent_activities(limit)`, `list_component_usage(query, component_id, limit)`, `search_components(query, stock_status, category_id, box_id, sort_by, limit, offset)`, `get_component(component_id)` *(includes `purchase_history`, `project_usage`, `general_usage`)*, `list_boxes(query, limit, offset)`, `list_categories(query, limit, offset)`, `list_vendors(query, limit, offset)`, `list_projects(status, sort_by, limit, offset)`, `get_project(project_id)`, `list_orders(status, sort_by, limit, offset)`, `get_order(order_id)`.
+
+**Write / update tools (15):** `create_component`, `update_component`, `restock_component`, `create_order`, `update_order`, `consume_for_project`, `log_general_usage`, `create_box`, `update_box`, `create_category`, `update_category`, `create_vendor`, `update_vendor`, `create_project`, `update_project`.
+
+**Delete / undo tools (8):** `delete_component`, `remove_project_component`, `delete_general_usage`, `delete_order`, `delete_project`, `delete_box`, `delete_category`, `delete_vendor`.

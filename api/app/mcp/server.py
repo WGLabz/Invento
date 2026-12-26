@@ -1,15 +1,15 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from mcp.server.fastmcp import FastMCP
 
 from app.core.database import SessionLocal
-from app.schemas.box import BoxCreate
-from app.schemas.category import CategoryCreate
+from app.schemas.box import BoxCreate, BoxUpdate
+from app.schemas.category import CategoryCreate, CategoryUpdate
 from app.schemas.component import ComponentCreate, ComponentUpdate, GeneralUsageCreate
-from app.schemas.order import OrderCreate, OrderPartCreate
-from app.schemas.project import ProjectComponentAdd, ProjectCreate
-from app.schemas.vendor import VendorCreate
+from app.schemas.order import OrderCreate, OrderPartCreate, OrderUpdate
+from app.schemas.project import ProjectComponentAdd, ProjectCreate, ProjectUpdate
+from app.schemas.vendor import VendorCreate, VendorUpdate
 from app.services import (
     box_service,
     category_service,
@@ -39,6 +39,18 @@ def _clamp_limit(limit: int, default_max: int = 100) -> int:
     return min(max(limit, 1), default_max)
 
 
+def _clamp_offset(offset: int) -> int:
+    return max(offset, 0)
+
+
+def _parse_date(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
+
+
+def _drop_none(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if v is not None}
+
+
 # ---------------------------------------------------------------------------
 # Read tools
 # ---------------------------------------------------------------------------
@@ -58,22 +70,66 @@ def inventory_summary() -> dict:
 
 
 @mcp.tool()
-def search_components(query: str = "", stock_status: str = "", limit: int = 20) -> dict:
-    """Search components by name, category, or box (stock_status: in_stock|low_stock|no_stock)."""
+def recent_activities(limit: int = 20) -> dict:
+    """Return recent component-added and order-created dashboard activities."""
+    with SessionLocal() as db:
+        items = dashboard_service.get_recent_activities(db, limit=_clamp_limit(limit))
+        return {"items": [i.model_dump(mode="json") for i in items]}
+
+
+@mcp.tool()
+def list_component_usage(
+    query: str = "",
+    component_id: int | None = None,
+    limit: int = 25,
+) -> dict:
+    """Return combined project + general usage history, newest first."""
+    with SessionLocal() as db:
+        items = component_service.list_usage_history(
+            db,
+            search=query or None,
+            component_id=component_id,
+            limit=_clamp_limit(limit),
+        )
+        return {"total": len(items), "items": items}
+
+
+@mcp.tool()
+def search_components(
+    query: str = "",
+    stock_status: str = "",
+    category_id: int | None = None,
+    box_id: int | None = None,
+    sort_by: str = "name",
+    limit: int = 20,
+    offset: int = 0,
+) -> dict:
+    """Search components by name, category, or box.
+
+    stock_status: in_stock | low_stock | no_stock
+    sort_by: name | stock_asc | stock_desc | newest
+    """
     with SessionLocal() as db:
         items, total = component_service.list_components(
             db,
             search=query or None,
             stock_status=stock_status or None,
-            offset=0,
+            category_id=category_id,
+            box_id=box_id,
+            sort_by=sort_by,
+            offset=_clamp_offset(offset),
             limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
 def get_component(component_id: int) -> dict:
-    """Return full component details including stock count, purchase history, and project usage."""
+    """Return component details including stock, purchases, project usage, and general usage."""
     with SessionLocal() as db:
         comp = component_service.get_component(db, component_id).model_dump(mode="json")
         purchases = [
@@ -84,47 +140,90 @@ def get_component(component_id: int) -> dict:
             p.model_dump(mode="json")
             for p in component_service.list_project_usage(db, component_id)
         ]
-        return {"component": comp, "purchase_history": purchases, "project_usage": projects}
+        general = [
+            g.model_dump(mode="json")
+            for g in component_service.list_general_usage(db, component_id)
+        ]
+        return {
+            "component": comp,
+            "purchase_history": purchases,
+            "project_usage": projects,
+            "general_usage": general,
+        }
 
 
 @mcp.tool()
-def list_boxes(query: str = "", limit: int = 50) -> dict:
+def list_boxes(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List storage boxes and component counts."""
     with SessionLocal() as db:
         items, total = box_service.list_boxes(
-            db, search=query or None, offset=0, limit=_clamp_limit(limit)
+            db,
+            search=query or None,
+            offset=_clamp_offset(offset),
+            limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
-def list_categories(query: str = "", limit: int = 50) -> dict:
+def list_categories(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List component categories and component counts."""
     with SessionLocal() as db:
         items, total = category_service.list_categories(
-            db, search=query or None, offset=0, limit=_clamp_limit(limit)
+            db,
+            search=query or None,
+            offset=_clamp_offset(offset),
+            limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
-def list_vendors(query: str = "", limit: int = 50) -> dict:
+def list_vendors(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List vendors and order stats."""
     with SessionLocal() as db:
         items, total = vendor_service.list_vendors(
-            db, search=query or None, offset=0, limit=_clamp_limit(limit)
+            db,
+            search=query or None,
+            offset=_clamp_offset(offset),
+            limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
-def list_projects(status: str = "", limit: int = 25) -> dict:
-    """List inventory projects, optionally filtered by status."""
+def list_projects(
+    status: str = "",
+    sort_by: str = "newest",
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    """List inventory projects (sort_by: newest | oldest | name)."""
     with SessionLocal() as db:
         items, total = project_service.list_projects(
-            db, status=status or None, offset=0, limit=_clamp_limit(limit)
+            db,
+            status=status or None,
+            sort_by=sort_by,
+            offset=_clamp_offset(offset),
+            limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
@@ -140,13 +239,26 @@ def get_project(project_id: int) -> dict:
 
 
 @mcp.tool()
-def list_orders(status: str = "", limit: int = 25) -> dict:
-    """List purchase orders, optionally filtered by status."""
+def list_orders(
+    status: str = "",
+    sort_by: str = "newest",
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    """List purchase orders (sort_by: newest | oldest | cost_desc | cost_asc)."""
     with SessionLocal() as db:
         items, total = order_service.list_orders(
-            db, status=status or None, offset=0, limit=_clamp_limit(limit)
+            db,
+            status=status or None,
+            sort_by=sort_by,
+            offset=_clamp_offset(offset),
+            limit=_clamp_limit(limit),
         )
-        return {"total": total, "items": [i.model_dump(mode="json") for i in items]}
+        return {
+            "total": total,
+            "offset": _clamp_offset(offset),
+            "items": [i.model_dump(mode="json") for i in items],
+        }
 
 
 @mcp.tool()
@@ -157,7 +269,7 @@ def get_order(order_id: int) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Write tools
+# Write / update tools
 # ---------------------------------------------------------------------------
 
 
@@ -188,15 +300,14 @@ def update_component(
     description: str | None = None,
 ) -> dict:
     """Update an existing component's metadata or storage box location."""
-    fields: dict = {}
-    if name is not None:
-        fields["name"] = name
-    if category_id is not None:
-        fields["category_id"] = category_id
-    if box_id is not None:
-        fields["box_id"] = box_id
-    if description is not None:
-        fields["description"] = description
+    fields = _drop_none(
+        {
+            "name": name,
+            "category_id": category_id,
+            "box_id": box_id,
+            "description": description,
+        }
+    )
     with SessionLocal() as db:
         return component_service.update_component(
             db, component_id, ComponentUpdate(**fields)
@@ -225,6 +336,61 @@ def restock_component(
             ],
         )
         return order_service.create_order(db, payload).model_dump(mode="json")
+
+
+@mcp.tool()
+def create_order(
+    parts: list[dict],
+    vendor_id: int | None = None,
+    order_date: str | None = None,
+    delivery_date: str | None = None,
+    status: str = "Pending",
+) -> dict:
+    """Create a multi-item purchase order.
+
+    Each entry in parts: {"component_id": int, "quantity_ordered": int,
+    "unit_cost": float (optional), "url": str (optional)}.
+    Dates use YYYY-MM-DD format.
+    """
+    parsed_parts = [
+        OrderPartCreate(
+            component_id=p["component_id"],
+            quantity_ordered=p["quantity_ordered"],
+            unit_cost=Decimal(str(p.get("unit_cost", 0))),
+            url=p.get("url"),
+        )
+        for p in parts
+    ]
+    with SessionLocal() as db:
+        payload = OrderCreate(
+            vendor_id=vendor_id,
+            order_date=_parse_date(order_date) or datetime.now(UTC).date(),
+            delivery_date=_parse_date(delivery_date),
+            status=status,
+            parts=parsed_parts,
+        )
+        return order_service.create_order(db, payload).model_dump(mode="json")
+
+
+@mcp.tool()
+def update_order(
+    order_id: int,
+    status: str | None = None,
+    delivery_date: str | None = None,
+    vendor_id: int | None = None,
+) -> dict:
+    """Update an order's status (e.g. Pending -> Delivered), delivery_date, or vendor."""
+    fields = _drop_none(
+        {
+            "status": status,
+            "delivery_date": _parse_date(delivery_date),
+            "vendor_id": vendor_id,
+        }
+    )
+    with SessionLocal() as db:
+        return order_service.update_order(db, order_id, OrderUpdate(**fields)).model_dump(
+            mode="json"
+        )
 
 
 @mcp.tool()
@@ -260,11 +426,35 @@ def create_box(
 
 
 @mcp.tool()
+def update_box(
+    box_id: int,
+    box_label: str | None = None,
+    box_code: str | None = None,
+    box_size: str | None = None,
+) -> dict:
+    """Update an existing storage box's label, code, or size."""
+    fields = _drop_none(
+        {"box_label": box_label, "box_code": box_code, "box_size": box_size}
+    )
+    with SessionLocal() as db:
+        return box_service.update_box(db, box_id, BoxUpdate(**fields)).model_dump(mode="json")
+
+
+@mcp.tool()
 def create_category(category_name: str) -> dict:
     """Create a new component category."""
     with SessionLocal() as db:
         return category_service.create_category(
             db, CategoryCreate(category_name=category_name)
+        ).model_dump(mode="json")
+
+
+@mcp.tool()
+def update_category(category_id: int, category_name: str) -> dict:
+    """Rename an existing component category."""
+    with SessionLocal() as db:
+        return category_service.update_category(
+            db, category_id, CategoryUpdate(category_name=category_name)
         ).model_dump(mode="json")
 
 
@@ -287,6 +477,29 @@ def create_vendor(
 
 
 @mcp.tool()
+def update_vendor(
+    vendor_id: int,
+    vendor_name: str | None = None,
+    website: str | None = None,
+    contact_email: str | None = None,
+    phone_number: str | None = None,
+) -> dict:
+    """Update an existing vendor's contact details."""
+    fields = _drop_none(
+        {
+            "vendor_name": vendor_name,
+            "website": website,
+            "contact_email": contact_email,
+            "phone_number": phone_number,
+        }
+    )
+    with SessionLocal() as db:
+        return vendor_service.update_vendor(db, vendor_id, VendorUpdate(**fields)).model_dump(
+            mode="json"
+        )
+
+
+@mcp.tool()
 def create_project(
     project_name: str,
     description: str | None = None,
@@ -304,3 +517,101 @@ def create_project(
             git_repository=git_repository,
         )
         return project_service.create_project(db, payload).model_dump(mode="json")
+
+
+@mcp.tool()
+def update_project(
+    project_id: int,
+    project_name: str | None = None,
+    description: str | None = None,
+    status: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    is_yt_project: bool | None = None,
+    git_repository: str | None = None,
+) -> dict:
+    """Update a project's metadata, status, or dates (YYYY-MM-DD)."""
+    fields = _drop_none(
+        {
+            "project_name": project_name,
+            "description": description,
+            "status": status,
+            "start_date": _parse_date(start_date),
+            "end_date": _parse_date(end_date),
+            "is_yt_project": is_yt_project,
+            "git_repository": git_repository,
+        }
+    )
+    with SessionLocal() as db:
+        return project_service.update_project(
+            db, project_id, ProjectUpdate(**fields)
+        ).model_dump(mode="json")
+
+
+# ---------------------------------------------------------------------------
+# Delete / undo tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+def delete_component(component_id: int) -> dict:
+    """Delete a component (fails if referenced by orders, projects, or usage)."""
+    with SessionLocal() as db:
+        component_service.delete_component(db, component_id)
+        return {"deleted": True, "component_id": component_id}
+
+
+@mcp.tool()
+def remove_project_component(project_id: int, component_id: int) -> dict:
+    """Remove a component consumption entry from a project."""
+    with SessionLocal() as db:
+        project_service.delete_project_component(db, project_id, component_id)
+        return {"deleted": True, "project_id": project_id, "component_id": component_id}
+
+
+@mcp.tool()
+def delete_general_usage(component_id: int, usage_id: int) -> dict:
+    """Delete a general (non-project) usage log entry."""
+    with SessionLocal() as db:
+        component_service.delete_general_usage(db, component_id, usage_id)
+        return {"deleted": True, "component_id": component_id, "usage_id": usage_id}
+
+
+@mcp.tool()
+def delete_order(order_id: int) -> dict:
+    """Delete a purchase order and its line items."""
+    with SessionLocal() as db:
+        order_service.delete_order(db, order_id)
+        return {"deleted": True, "order_id": order_id}
+
+
+@mcp.tool()
+def delete_project(project_id: int) -> dict:
+    """Delete a project."""
+    with SessionLocal() as db:
+        project_service.delete_project(db, project_id)
+        return {"deleted": True, "project_id": project_id}
+
+
+@mcp.tool()
+def delete_box(box_id: int) -> dict:
+    """Delete a storage box (fails if it still has assigned components)."""
+    with SessionLocal() as db:
+        box_service.delete_box(db, box_id)
+        return {"deleted": True, "box_id": box_id}
+
+
+@mcp.tool()
+def delete_category(category_id: int) -> dict:
+    """Delete a category (fails if it still has assigned components)."""
+    with SessionLocal() as db:
+        category_service.delete_category(db, category_id)
+        return {"deleted": True, "category_id": category_id}
+
+
+@mcp.tool()
+def delete_vendor(vendor_id: int) -> dict:
+    """Delete a vendor (fails if it has existing orders)."""
+    with SessionLocal() as db:
+        vendor_service.delete_vendor(db, vendor_id)
+        return {"deleted": True, "vendor_id": vendor_id}
