@@ -11,23 +11,22 @@
 [![Docs](https://img.shields.io/badge/docs-Read_the_Docs-09090B?style=flat-square)](docs/index.md)
 [![Arch](https://img.shields.io/badge/docker-amd64_%7C_arm64-09090B?style=flat-square)](docker/docker-compose.yml)
 
-![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
-![Vuetify](https://img.shields.io/badge/Vuetify-3.7-1867C0?style=for-the-badge&logo=vuetify&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-External-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+**Compact inventory management system for home labs, maker spaces, and electronics workshops.**
 
-**Compact, enterprise-ready inventory management system for home labs, maker spaces, and electronics workshops.**
-
-[Documentation](docs/index.md) · [Architecture Decisions](docs/architecture/adr/README.md) · [Backlog](backlog.md) · [Report Issue](https://github.com/WGLabz/Invento/issues)
+[Documentation](docs/index.md) · [Workflows](docs/guides/workflows.md) · [API & MCP Reference](docs/reference/api.md) · [ADRs](docs/architecture/adr/README.md) · [Report Issue](https://github.com/WGLabz/Invento/issues)
 
 </div>
 
 ---
 
-## Overview
+## Features
 
-Invento tracks electronic components, storage boxes (with printable A4 QR labels), categories, vendors, purchase orders, and projects (including YouTube video metadata and status timelines). It runs a **FastAPI** backend with SQLAlchemy 2.0, Alembic migrations, Pydantic v2, optional `INVENTO_API_KEY` auth, an **inbuilt MCP server** at `/mcp`, and a compact **Vue 3 + Vuetify 3** frontend with 2-click restock (`+`) and project consumption (`−`), semantic stock status badges, and zero-navigation quick-add (`+ Add` menu & `Ctrl+K`).
+- **Parts & Stock Tracking** — live stock counts with green / amber / red status badges.
+- **2-Click Restock & Consume** — inline `+` / `−` actions with instant **Undo**, right from the Components table.
+- **Zero-Navigation Quick Add** — topbar `+ Add` menu and `Ctrl+K` Command Palette create components (with images, inline category & box), containers, categories, and vendors from anywhere.
+- **A4 QR Label Printing** — generate printable A4 sticker sheets sized in inches for your storage boxes.
+- **Built-in AI Butler (MCP)** — 20 read & write tools exposed at `/mcp` for AI assistants.
+- **Optional Auth & Auto-Migrations** — env-configured username/password login, API key auth, and automatic Alembic migrations on startup.
 
 ---
 
@@ -43,134 +42,62 @@ Invento tracks electronic components, storage boxes (with printable A4 QR labels
 
 ---
 
-## Project Structure
+## Getting Started (Docker)
 
-```text
-Invento/
-├── api/                  # FastAPI backend (uv, SQLAlchemy 2.0, Alembic, Pydantic v2, FastMCP)
-├── UI/                   # Vue 3 + Vuetify 3 + Pinia + Vite frontend
-├── docs/                 # Read the Docs site (MkDocs Material), ADRs, and Playwright screenshots
-├── docker/               # Dockerfile.api, Dockerfile.ui, nginx.conf, docker-compose.yml
-├── tests/                # Root test suite (tests/api/ pytest; tests/e2e/ Playwright)
-├── data/                 # Runtime storage (uploads/, backups/) — gitignored, mounted to /data
-├── .github/workflows/    # ci.yml (ruff, pytest, UI build) and release.yml (multi-arch GHCR)
-├── .readthedocs.yaml     # Read the Docs build configuration
-├── backlog.md            # Prioritized enterprise hardening backlog
-├── invento.sh            # Interactive CLI for dev, Docker, and release tagging
-└── .env.example          # Environment configuration template
+No repo clone needed. Save the following as `docker-compose.yml` pointing at your external PostgreSQL database:
+
+```yaml
+services:
+  api:
+    image: ghcr.io/wglabz/invento-api:latest
+    environment:
+      DATABASE_URL: postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
+      DATA_DIR: /data
+      AUTO_MIGRATE: "true"
+      # Optional authentication (leave empty on trusted LAN)
+      INVENTO_USERNAME: ""
+      INVENTO_PASSWORD: ""
+      INVENTO_AUTH_SECRET: ""
+      INVENTO_API_KEY: ""
+      RATE_LIMIT_PER_MINUTE: "300"
+      CORS_ORIGINS: http://localhost:8080
+      MCP_ENABLED: "true"
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  ui:
+    image: ghcr.io/wglabz/invento-ui:latest
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
 ```
 
----
-
-## Tech Stack
-
-| Layer | Technologies |
-|-------|-------------|
-| **Frontend** | Vue 3.5, Vuetify 3.7, Vite 5.4, Pinia 2.2, Vue Router 4.4, Axios |
-| **Backend** | Python 3.12+, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, `psycopg[binary]`, `uv` |
-| **MCP** | FastMCP (`mcp<2`) mounted at `/mcp` |
-| **Database** | External PostgreSQL |
-| **Deployment** | Docker Compose, Nginx reverse proxy, GitHub Actions (GHCR) |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- External **PostgreSQL** instance
-- **Python 3.12+** and **[uv](https://docs.astral.sh/uv/)** (or `python -m uv`)
-- **Node.js 18+** and **npm**
-- **Docker** (optional, for containerized deployment)
-
-### 1. Configure Environment
+Start Invento:
 
 ```bash
-cp .env.example .env
+docker compose up -d
 ```
 
-Edit `.env` and set your external PostgreSQL connection string:
-
-```env
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
-```
-
-### 2. Run Locally (Interactive CLI)
-
-```bash
-./invento.sh
-```
-
-Options:
-- `1` / `./invento.sh dev` — Start FastAPI (`http://localhost:8000`) and Vite UI (`http://localhost:5173`)
-- `2` / `./invento.sh docker` — Build and start Docker Compose stack (`http://localhost:8080`)
-- `3` / `./invento.sh release` — Interactive semver tag creation and push (triggers GHCR release workflow)
-
-### 3. Database Migrations (Alembic)
-
-From `api/`:
-
-```bash
-# Fresh database
-uv run alembic upgrade head
-
-# Existing database with legacy tables (run once)
-uv run alembic stamp 0001_initial_schema
-
-# Create a new migration after model changes
-uv run alembic revision --autogenerate -m "description"
-```
+- **Web UI:** `http://localhost:8080`
+- **MCP Endpoint:** `http://localhost:8080/mcp`
+- **API Docs:** `http://localhost:8000/docs`
 
 ---
 
-## API & MCP Endpoints
+## Documentation
 
-All REST endpoints are served under `/api/v1/`:
+All technical details live in [`docs/`](docs/index.md):
 
-- `/health` — API and database health check
-- `/boxes` — Storage box CRUD, `/meta`, `/next-id`
-- `/categories` — Category CRUD, `/meta`
-- `/vendors` — Vendor CRUD, `/meta`
-- `/components` — Component CRUD, `/gist`, `/{id}/general-usage`, `/{id}/purchase-history`, `/{id}/project-usage`
-- `/orders` — Purchase order CRUD, `/meta`
-- `/projects` — Project CRUD, `/meta`, `/{id}/components`, `/{id}/video`, `/{id}/video/timeline`
-- `/dashboard` — `/stats`, `/top-components`, `/categories`, `/trend`, `/activities`
-- `/images` — Binary images from DB (`/{components,boxes,vendors}/{id}`) or `data/uploads/` (`/{filename}`)
-
-Interactive OpenAPI docs are available at `http://localhost:8000/docs` during development.
-
-The built-in **MCP server** is mounted at `/mcp` and exposes read/search tools (`ping`, `inventory_summary`, `search_components`, `list_boxes`, `list_projects`, `list_orders`). Set `MCP_ENABLED=false` in `.env` to disable it.
-
----
-
-## Docker Deployment
-
-```bash
-docker compose -f docker/docker-compose.yml up --build
-```
-
-- UI + Nginx reverse proxy: `http://localhost:8080` (proxies `/api/`, `/uploads/`, `/mcp` to `api:8000`)
-- Persistent data volume: `./data` is mounted to `/data` inside the API container
-
----
-
-## Testing & Linting
-
-```bash
-# Backend (from api/)
-uv run ruff check .
-uv run pytest
-
-# Frontend (from UI/)
-npm ci
-npm run build
-```
-
----
-
-## Releases
-
-Push a semver tag (`vX.Y.Z`) — or use `./invento.sh release` — to trigger `.github/workflows/release.yml`, which builds and pushes `ghcr.io/<owner>/invento-api` and `ghcr.io/<owner>/invento-ui` and creates a GitHub Release.
+- [Architecture & Decisions (ADR)](docs/architecture/overview.md)
+- [Daily Workflows & A4 Label Printing](docs/guides/workflows.md)
+- [API & MCP Reference](docs/reference/api.md)
+- [Deployment, Env Vars & Backups](docs/getting-started/deployment.md)
+- [Engineering Backlog](backlog.md)
 
 ---
 
