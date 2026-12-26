@@ -151,14 +151,15 @@ const handleSubmit = async () => {
   loading.value = true
 
   try {
+    let saved = null
     if (isEdit.value) {
-      await categoryStore.updateCategory(
+      saved = await categoryStore.updateCategory(
         props.categoryItem.category_id,
         form.value
       )
       success('Category updated successfully!')
     } else {
-      await categoryStore.createCategory(form.value)
+      saved = await categoryStore.createCategory(form.value)
       success('Category created successfully!')
     }
 
@@ -167,7 +168,8 @@ const handleSubmit = async () => {
     emit('success', {
       message: isEdit.value ? 'Category updated successfully!' : 'Category created successfully!',
       isEdit: isEdit.value,
-      id: props.categoryItem?.category_id
+      id: saved?.category_id ?? props.categoryItem?.category_id,
+      item: saved,
     })
     
     handleClose()

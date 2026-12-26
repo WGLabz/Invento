@@ -5,6 +5,9 @@
       :subtitle="`Manage ${boxStore.totalBoxes} physical containers and labels`"
     >
       <template #actions>
+        <v-btn variant="outlined" prepend-icon="mdi-printer-outline" :to="{ name: 'BoxLabelsPrint' }">
+          Print labels
+        </v-btn>
         <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
           Add box
         </v-btn>

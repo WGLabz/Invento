@@ -142,7 +142,8 @@ const props = defineProps({
   modelValue: Boolean,
   componentItem: Object,
   categories: Array,
-  boxes: Array
+  boxes: Array,
+  initialName: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'success', 'category-added', 'box-added'])
@@ -233,6 +234,7 @@ const openAddCategoryDialog = () => {
 
 const handleCategorySuccess = (data) => {
   showCategoryDialog.value = false
+  if (data?.id) form.value.category_id = data.id
   emit('category-added', data)
 }
 
@@ -242,6 +244,7 @@ const openAddBoxDialog = () => {
 
 const handleBoxSuccess = (data) => {
   showBoxDialog.value = false
+  if (data?.id) form.value.box_id = data.id
   emit('box-added', data)
 }
 
@@ -265,7 +268,9 @@ watch(() => props.componentItem, (item) => {
 }, { immediate: true })
 
 watch(() => props.modelValue, (newVal) => {
-  if (!newVal) {
+  if (newVal && !props.componentItem && props.initialName) {
+    form.value.name = props.initialName
+  } else if (!newVal) {
     setTimeout(resetForm, 300)
   }
 })

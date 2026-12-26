@@ -19,17 +19,20 @@
 
       <v-divider />
 
-      <div class="cmd-results">
+      <div class="cmd-results" role="listbox" aria-label="Search results">
         <div v-if="loading" class="cmd-empty">Searching...</div>
+        <div v-else-if="searchError" class="cmd-empty">{{ searchError }}</div>
         <div v-else-if="flatItems.length === 0" class="cmd-empty">No matches for "{{ query }}"</div>
         <template v-else>
           <div
             v-for="(item, idx) in flatItems"
-            :key="`${item.group}-${item.to}`"
+            :key="`${item.group}-${item.to || item.action}-${item.title}`"
             class="cmd-row"
+            role="option"
+            :aria-selected="idx === activeIdx"
             :class="{ 'cmd-row--active': idx === activeIdx }"
             @mouseenter="activeIdx = idx"
-            @click="go(item.to)"
+            @click="activateItem(item)"
           >
             <v-icon size="16" class="cmd-row-icon">{{ item.icon }}</v-icon>
             <div class="cmd-row-text">
@@ -55,15 +58,17 @@ import vendorService from '@/api/services/vendorService'
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'quick-add'])
 
 const router = useRouter()
 const query = ref('')
 const loading = ref(false)
+const searchError = ref('')
 const activeIdx = ref(0)
 const inputRef = ref(null)
 const remoteItems = ref([])
 let timer = null
+let requestSeq = 0
 
 const open = computed({
   get: () => props.modelValue,
@@ -83,14 +88,24 @@ const quickNav = [
 ]
 
 const flatItems = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const raw = query.value.trim()
+  const q = raw.toLowerCase()
   const navMatches = q
     ? quickNav.filter((n) => n.title.toLowerCase().includes(q))
     : quickNav
-  return [...remoteItems.value, ...navMatches]
+  const createItems = raw.length >= 2
+    ? [
+        { group: 'Create', icon: 'mdi-plus-box-outline', title: `Add component "${raw}"`, subtitle: 'Create new component (with image, box, category)', action: 'component', query: raw },
+        { group: 'Create', icon: 'mdi-package-variant-plus', title: `Add storage box "${raw}"`, subtitle: 'Create new container with QR code', action: 'box', query: raw },
+        { group: 'Create', icon: 'mdi-shape-plus-outline', title: `Add category "${raw}"`, subtitle: 'Create new component category', action: 'category', query: raw },
+      ]
+    : []
+  return [...remoteItems.value, ...navMatches, ...createItems]
 })
 
 const fetchRemote = async (q) => {
+  const seq = ++requestSeq
+  searchError.value = ''
   if (!q || q.length < 2) {
     remoteItems.value = []
     loading.value = false
@@ -104,6 +119,7 @@ const fetchRemote = async (q) => {
       projectService.getProjects({ search: q, page_size: 3 }),
       vendorService.getVendors({ search: q, page_size: 3 }),
     ])
+    if (seq !== requestSeq) return
     const results = []
     for (const c of comps?.items || []) {
       results.push({
@@ -142,9 +158,15 @@ const fetchRemote = async (q) => {
       })
     }
     remoteItems.value = results
+  } catch (err) {
+    if (seq === requestSeq) {
+      searchError.value = err?.message || 'Search failed. Please try again.'
+    }
   } finally {
-    loading.value = false
-    activeIdx.value = 0
+    if (seq === requestSeq) {
+      loading.value = false
+      activeIdx.value = 0
+    }
   }
 }
 
@@ -170,14 +192,18 @@ const moveSelection = (delta) => {
   activeIdx.value = (activeIdx.value + delta + len) % len
 }
 
-const go = (to) => {
+const activateItem = (item) => {
   open.value = false
-  router.push(to)
+  if (item.action) {
+    emit('quick-add', { type: item.action, query: item.query || '' })
+  } else if (item.to) {
+    router.push(item.to)
+  }
 }
 
 const activateSelected = () => {
   const item = flatItems.value[activeIdx.value]
-  if (item) go(item.to)
+  if (item) activateItem(item)
 }
 
 const onKeydown = (e) => {

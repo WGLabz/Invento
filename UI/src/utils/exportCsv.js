@@ -7,7 +7,11 @@
 export function exportToCsv(filename, rows, columns) {
   if (!rows?.length) return
   const escape = (val) => {
-    const str = val == null ? '' : String(val)
+    let str = val == null ? '' : String(val)
+    // Neutralize spreadsheet formula injection (CWE-1236)
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`
+    }
     return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
   }
   const header = columns.map((c) => escape(c.label)).join(',')

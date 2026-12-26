@@ -1,5 +1,5 @@
 <template>
-  <div class="page-header d-flex align-end justify-space-between flex-wrap ga-3 mb-5">
+  <div class="page-header d-flex align-end justify-space-between flex-wrap ga-2 mb-3">
     <div class="min-w-0">
       <div v-if="backTo" class="mb-2">
         <v-btn

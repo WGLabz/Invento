@@ -2,11 +2,11 @@
   <v-app>
     <v-app-bar
       color="surface"
-      height="60"
+      height="44"
       elevation="0"
       class="app-topbar"
     >
-      <div class="d-flex align-center px-3 ga-2">
+      <div class="d-flex align-center px-2 ga-2">
         <v-btn
           v-if="mobile"
           icon="mdi-menu"
@@ -16,17 +16,40 @@
           @click="drawer = !drawer"
         />
         <router-link to="/" class="brand-link d-flex align-center ga-2 text-decoration-none px-1">
-          <InventoLogo :size="24" />
+          <InventoLogo :size="20" />
           <span class="app-wordmark">Invento</span>
         </router-link>
       </div>
 
       <v-spacer />
 
-      <div class="px-4 d-flex align-center ga-2">
+      <div class="px-3 d-flex align-center ga-2">
+        <v-menu location="bottom end">
+          <template #activator="{ props: menuProps }">
+            <v-btn
+              v-bind="menuProps"
+              color="primary"
+              size="small"
+              density="compact"
+              prepend-icon="mdi-plus"
+              aria-label="Quick add"
+            >
+              Add
+            </v-btn>
+          </template>
+          <v-list density="compact" min-width="180">
+            <v-list-item prepend-icon="mdi-cube-outline" title="Component" @click="openQuickAdd('component')" />
+            <v-list-item prepend-icon="mdi-package-variant-closed" title="Storage Box" @click="openQuickAdd('box')" />
+            <v-list-item prepend-icon="mdi-shape-outline" title="Category" @click="openQuickAdd('category')" />
+            <v-list-item prepend-icon="mdi-store-outline" title="Vendor" @click="openQuickAdd('vendor')" />
+            <v-divider class="my-1" />
+            <v-list-item prepend-icon="mdi-cart-plus" title="Purchase Order" to="/purchaseorder" />
+          </v-list>
+        </v-menu>
+
         <button class="cmd-trigger" @click="paletteOpen = true">
-          <v-icon size="14">mdi-magnify</v-icon>
-          <span class="d-none sm:inline cmd-trigger__text">Search...</span>
+          <v-icon size="13">mdi-magnify</v-icon>
+          <span class="d-none d-sm-inline cmd-trigger__text">Search...</span>
           <span class="cmd-trigger__kbd d-none d-sm-inline">Ctrl+K</span>
         </button>
         <slot name="topbar-actions" />
@@ -36,15 +59,15 @@
     <v-navigation-drawer
       v-model="drawer"
       :rail="!mobile && rail"
-      :rail-width="56"
-      :width="220"
+      :rail-width="48"
+      :width="188"
       :permanent="!mobile"
       :temporary="mobile"
       color="surface"
       app
       class="app-sidebar"
     >
-      <v-list density="compact" nav class="py-2 px-2">
+      <v-list density="compact" nav class="py-1 px-1">
         <v-tooltip
           v-for="item in navItems"
           :key="item.to"
@@ -108,7 +131,19 @@
       <slot />
     </v-main>
 
-    <CommandPalette v-model="paletteOpen" />
+    <CommandPalette v-model="paletteOpen" @quick-add="onPaletteQuickAdd" />
+    <ComponentFormDialog
+      v-model="quickCompOpen"
+      :initial-name="quickCompName"
+      :categories="categoryStore.categories"
+      :boxes="boxStore.boxes"
+      @success="handleQuickCompSaved"
+      @category-added="refreshCategories"
+      @box-added="refreshBoxes"
+    />
+    <BoxFormDialog v-model="quickBoxOpen" @success="handleQuickBoxSaved" />
+    <CategoryFormDialog v-model="quickCatOpen" @success="handleQuickCatSaved" />
+    <VendorFormDialog v-model="quickVendorOpen" @success="handleQuickVendorSaved" />
     <NotificationSnackbar />
   </v-app>
 </template>
@@ -119,13 +154,83 @@ import { useDisplay } from 'vuetify'
 import NotificationSnackbar from '@/components/global/NotificationSnackbar.vue'
 import CommandPalette from '@/components/ui/CommandPalette.vue'
 import InventoLogo from '@/components/ui/InventoLogo.vue'
+import ComponentFormDialog from '@/components/dialogs/ComponentFormDialog.vue'
+import BoxFormDialog from '@/components/dialogs/BoxFormDialog.vue'
+import CategoryFormDialog from '@/components/dialogs/CategoryFormDialog.vue'
+import VendorFormDialog from '@/components/dialogs/VendorFormDialog.vue'
+import stockService from '@/api/services/stockService'
+import { useCategoryStore } from '@/stores/categoryStore'
+import { useBoxStore } from '@/stores/boxStore'
+import { useStockStore } from '@/stores/stockStore'
+import { useVendorStore } from '@/stores/vendorStore'
+import { useNotification } from '@/composables/useNotification'
 
 const { smAndDown: mobile } = useDisplay()
+const categoryStore = useCategoryStore()
+const boxStore = useBoxStore()
+const stockStore = useStockStore()
+const vendorStore = useVendorStore()
+const { success, error } = useNotification()
 
 const drawer = ref(!mobile.value)
 const rail = ref(true)
 const paletteOpen = ref(false)
+const quickCompOpen = ref(false)
+const quickCompName = ref('')
+const quickBoxOpen = ref(false)
+const quickCatOpen = ref(false)
+const quickVendorOpen = ref(false)
 const isOffline = ref(typeof navigator !== 'undefined' ? !navigator.onLine : false)
+
+const refreshCategories = () => categoryStore.allCategories()
+const refreshBoxes = () => boxStore.fetchBoxes({ page: 1, page_size: 200 })
+
+const openQuickAdd = async (type, initialName = '') => {
+  if (type === 'component') {
+    quickCompName.value = initialName
+    await Promise.all([
+      categoryStore.categories.length ? null : refreshCategories(),
+      boxStore.boxes.length ? null : refreshBoxes(),
+    ])
+    quickCompOpen.value = true
+  } else if (type === 'box') {
+    quickBoxOpen.value = true
+  } else if (type === 'category') {
+    quickCatOpen.value = true
+  } else if (type === 'vendor') {
+    quickVendorOpen.value = true
+  }
+}
+
+const onPaletteQuickAdd = ({ type, query }) => openQuickAdd(type, query)
+
+const handleQuickCompSaved = async ({ data }) => {
+  try {
+    await stockService.createComponent(data)
+    success('Component added')
+    await Promise.all([
+      stockStore.fetchStocks({ page: 1, itemsPerPage: 25 }, true),
+      stockStore.fetchStockGist(),
+    ])
+  } catch (err) {
+    error(err?.response?.data?.detail || err?.message || 'Failed to add component')
+  }
+}
+
+const handleQuickBoxSaved = async () => {
+  success('Storage box added')
+  await refreshBoxes()
+}
+
+const handleQuickCatSaved = async () => {
+  success('Category added')
+  await refreshCategories()
+}
+
+const handleQuickVendorSaved = async () => {
+  success('Vendor added')
+  await vendorStore.fetchVendors()
+}
 
 const onOnline = () => { isOffline.value = false }
 const onOffline = () => { isOffline.value = true }
@@ -205,7 +310,8 @@ const navItems = [
 .nav-item {
   border-radius: 4px !important;
   color: var(--ink-secondary) !important;
-  min-height: 36px !important;
+  min-height: 30px !important;
+  padding-inline: 8px !important;
 }
 
 .nav-item:hover {

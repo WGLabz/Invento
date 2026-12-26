@@ -11,6 +11,10 @@ const apiClient = axios.create({
 // Request interceptor
 apiClient.interceptors.request.use(
   config => {
+    const apiKey = typeof localStorage !== 'undefined' ? localStorage.getItem('invento_api_key') : null
+    if (apiKey) {
+      config.headers['X-API-Key'] = apiKey
+    }
     if (config.params) {
       const p = { ...config.params }
       if ('pageNo' in p) {

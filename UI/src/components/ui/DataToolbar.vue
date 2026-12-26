@@ -1,5 +1,5 @@
 <template>
-  <div class="data-toolbar d-flex align-center flex-wrap ga-2 mb-4">
+  <div class="data-toolbar d-flex align-center flex-wrap ga-2 mb-3">
     <v-text-field
       :model-value="modelValue"
       :placeholder="placeholder"

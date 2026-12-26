@@ -1,13 +1,13 @@
 <template>
   <v-card
-    class="kpi-card pa-4"
+    class="kpi-card px-3 py-2"
     :class="{ 'kpi-card--clickable': !!to, 'kpi-card--active': active }"
     elevation="0"
     @click="$emit('click')"
   >
-    <div class="d-flex align-center justify-space-between mb-2">
+    <div class="d-flex align-center justify-space-between mb-1">
       <span class="kpi-label">{{ label }}</span>
-      <v-icon v-if="icon" size="16" color="#71717a">{{ icon }}</v-icon>
+      <v-icon v-if="icon" size="14" color="#71717a">{{ icon }}</v-icon>
     </div>
     <div class="kpi-value tabular-nums">{{ value }}</div>
     <div v-if="meta" class="kpi-meta">{{ meta }}</div>
@@ -49,22 +49,22 @@ defineEmits(['click'])
 }
 
 .kpi-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ink-secondary);
 }
 
 .kpi-value {
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .kpi-meta {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-muted);
-  margin-top: 4px;
+  margin-top: 2px;
 }
 </style>

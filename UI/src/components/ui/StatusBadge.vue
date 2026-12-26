@@ -15,7 +15,7 @@ const props = defineProps({
 })
 
 const tone = computed(() => {
-  if (['solid', 'outline', 'subtle', 'muted'].includes(props.variant)) {
+  if (['solid', 'outline', 'subtle', 'muted', 'success', 'warning', 'error'].includes(props.variant)) {
     return props.variant
   }
   const l = props.label.toLowerCase()
@@ -67,6 +67,42 @@ const tone = computed(() => {
   background: var(--bg-canvas);
   color: var(--ink-muted);
   border: 1px dashed var(--border-strong);
+}
+
+.status-badge--success {
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+}
+
+.status-badge--warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+}
+
+.status-badge--error {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+}
+
+:global(.v-theme--dark) .status-badge--success {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+:global(.v-theme--dark) .status-badge--warning {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+:global(.v-theme--dark) .status-badge--error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .status-dot {

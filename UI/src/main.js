@@ -30,6 +30,10 @@ app.component('BaseEmpty', BaseEmpty)
 app.component('BaseLoading', BaseLoading)
 
 
+app.config.errorHandler = (err, _instance, info) => {
+  console.error('Unhandled Vue error:', info, err)
+}
+
 app.use(pinia)
 app.use(router)
 app.use(vuetify)

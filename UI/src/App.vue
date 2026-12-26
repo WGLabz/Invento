@@ -5,7 +5,17 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
+import { useTheme } from 'vuetify'
+import { useSettingsStore } from '@/stores/settingsStore'
 import AppLayout from '@/layouts/AppLayout.vue'
+
+const theme = useTheme()
+const settingsStore = useSettingsStore()
+
+onMounted(() => {
+  theme.global.name.value = settingsStore.darkMode ? 'dark' : 'light'
+})
 </script>
 
 <style>

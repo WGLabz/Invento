@@ -280,18 +280,20 @@ const handleSubmit = async () => {
       boxData.box_qr_filename = 'QRCode'
     }
 
+    let saved = null
     if (isEdit.value) {
       // Update existing box
-      await boxStore.updateBox(props.boxItem.box_id, boxData)
+      saved = await boxStore.updateBox(props.boxItem.box_id, boxData)
     } else {
       // Create new box
-      await boxStore.createBox(boxData)
+      saved = await boxStore.createBox(boxData)
     }
 
     emit('success', {
       message: isEdit.value ? 'Storage box updated successfully!' : 'Storage box created successfully!',
       isEdit: isEdit.value,
-      id: props.boxItem?.box_id
+      id: saved?.box_id ?? props.boxItem?.box_id,
+      item: saved,
     })
 
     handleClose()

@@ -14,16 +14,13 @@
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
+    <v-row dense class="mb-3">
       <v-col cols="6" md="3">
         <KpiCard
           label="Total items"
           :value="stockGist.total_items"
           meta="Catalog entries"
           icon="mdi-cube-outline"
-          :active="stockFilter === null"
-          to="/components"
-          @click="setStockFilter(null)"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -32,9 +29,6 @@
           :value="stockGist.in_stock"
           meta="Available now"
           icon="mdi-check-circle-outline"
-          :active="stockFilter === 'in_stock'"
-          to="/components"
-          @click="setStockFilter('in_stock')"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -43,9 +37,6 @@
           :value="stockGist.low_stock"
           meta="Below 10 units"
           icon="mdi-alert-outline"
-          :active="stockFilter === 'low_stock'"
-          to="/components"
-          @click="setStockFilter('low_stock')"
         />
       </v-col>
       <v-col cols="6" md="3">
@@ -54,9 +45,6 @@
           :value="stockGist.no_stock"
           meta="Need reorder"
           icon="mdi-close-circle-outline"
-          :active="stockFilter === 'no_stock'"
-          to="/components"
-          @click="setStockFilter('no_stock')"
         />
       </v-col>
     </v-row>
@@ -77,14 +65,14 @@
         :description="searchQuery ? `No components match '${searchQuery}'.` : 'Add your first component.'"
       />
 
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Component</th>
-            <th>Category</th>
-            <th>Location</th>
+            <th class="d-none d-sm-table-cell">Category</th>
+            <th class="d-none d-md-table-cell">Location</th>
             <th class="text-right">Qty</th>
-            <th class="text-right">Avg Price</th>
+            <th class="text-right d-none d-sm-table-cell">Avg Price</th>
             <th>Status</th>
             <th class="text-right">Actions</th>
           </tr>
@@ -97,7 +85,7 @@
             @click="goToDetail(item)"
           >
             <td>
-              <div class="d-flex align-center ga-3">
+              <div class="d-flex align-center ga-2">
                 <div class="comp-thumb flex-shrink-0">
                   <img
                     v-if="item.filename && !failedImgs.has(item.component_id ?? item.id)"
@@ -106,21 +94,51 @@
                     class="comp-img"
                     @error="failedImgs.add(item.component_id ?? item.id)"
                   />
-                  <v-icon v-else size="16" color="#a1a1aa">mdi-cube-outline</v-icon>
+                  <v-icon v-else size="14" color="#a1a1aa">mdi-cube-outline</v-icon>
                 </div>
                 <span class="font-weight-medium">{{ item.name }}</span>
               </div>
             </td>
-            <td class="text-medium-emphasis">{{ item.category_name || '—' }}</td>
-            <td class="text-medium-emphasis">{{ item.box_label || 'Unassigned' }}</td>
+            <td class="text-medium-emphasis d-none d-sm-table-cell">{{ item.category_name || '—' }}</td>
+            <td class="text-medium-emphasis d-none d-md-table-cell">{{ item.box_label || 'Unassigned' }}</td>
             <td class="text-right tabular-nums font-weight-medium">{{ item.stock }}</td>
-            <td class="text-right tabular-nums">{{ formatCurrency(item.avg_unit_price) }}</td>
+            <td class="text-right tabular-nums d-none d-sm-table-cell">{{ formatCurrency(item.avg_unit_price) }}</td>
             <td>
-              <StatusBadge :label="item.status || (item.stock > 0 ? 'In Stock' : 'No Stock')" dot />
+              <StatusBadge :label="stockBadge(item.stock).label" :variant="stockBadge(item.stock).variant" dot />
             </td>
-            <td class="text-right" @click.stop>
-              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(item)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(item)" />
+            <td class="text-right text-no-wrap" @click.stop>
+              <v-btn
+                size="x-small"
+                variant="text"
+                icon="mdi-plus-box-outline"
+                :aria-label="`Restock ${item.name}`"
+                title="Quick restock"
+                @click="openQuickRestock(item)"
+              />
+              <v-btn
+                size="x-small"
+                variant="text"
+                icon="mdi-minus-box-outline"
+                :aria-label="`Consume ${item.name}`"
+                title="Use for project / general"
+                @click="openQuickConsume(item)"
+              />
+              <v-btn
+                size="x-small"
+                variant="text"
+                icon="mdi-pencil-outline"
+                :aria-label="`Edit ${item.name}`"
+                title="Edit"
+                @click="openEditDialog(item)"
+              />
+              <v-btn
+                size="x-small"
+                variant="text"
+                icon="mdi-delete-outline"
+                :aria-label="`Delete ${item.name}`"
+                title="Delete"
+                @click="openDeleteDialog(item)"
+              />
             </td>
           </tr>
         </tbody>
@@ -142,11 +160,12 @@
 
     <ComponentFormDialog
       v-model="formDialog"
-      :component="selectedComponent"
-      :mode="formMode"
+      :component-item="selectedComponent"
       :categories="categoryStore.categories"
       :boxes="boxStore.boxes"
-      @saved="handleSaved"
+      @success="handleSaved"
+      @category-added="handleCategoryAdded"
+      @box-added="handleBoxAdded"
     />
     <DeleteConfirmDialog
       v-model="deleteDialog"
@@ -154,6 +173,78 @@
       item-type="component"
       @confirm="confirmDelete"
     />
+
+    <v-dialog v-model="restockDialog" max-width="360">
+      <v-card class="pa-4">
+        <div class="text-subtitle-2 font-weight-bold mb-1">Quick restock</div>
+        <div class="text-caption text-medium-emphasis mb-3">{{ activeItem?.name }} (current: {{ activeItem?.stock ?? 0 }})</div>
+        <v-form @submit.prevent="submitRestock">
+          <v-text-field
+            v-model.number="restockQty"
+            type="number"
+            min="1"
+            label="Quantity to add"
+            autofocus
+            class="mb-2"
+            hide-details
+          />
+          <v-text-field
+            v-model.number="restockUnitCost"
+            type="number"
+            min="0"
+            step="0.01"
+            label="Unit cost (optional)"
+            class="mb-3"
+            hide-details
+          />
+          <div class="d-flex justify-end ga-2">
+            <v-btn variant="outlined" size="small" @click="restockDialog = false">Cancel</v-btn>
+            <v-btn color="primary" size="small" type="submit" :loading="quickSaving">Add stock</v-btn>
+          </div>
+        </v-form>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="consumeDialog" max-width="380">
+      <v-card class="pa-4">
+        <div class="text-subtitle-2 font-weight-bold mb-1">Consume component</div>
+        <div class="text-caption text-medium-emphasis mb-3">{{ activeItem?.name }} (in stock: {{ activeItem?.stock ?? 0 }})</div>
+        <v-form @submit.prevent="submitConsume">
+          <v-select
+            v-model="consumeTarget"
+            :items="consumeTargets"
+            item-title="title"
+            item-value="value"
+            label="Use for"
+            class="mb-2"
+            hide-details
+          />
+          <v-text-field
+            v-model.number="consumeQty"
+            type="number"
+            min="1"
+            label="Quantity used"
+            autofocus
+            class="mb-2"
+            hide-details
+          />
+          <v-text-field
+            v-if="consumeTarget === 'general'"
+            v-model="consumePurpose"
+            label="Purpose (optional)"
+            class="mb-2"
+            hide-details
+          />
+          <v-alert v-if="consumeQty > (activeItem?.stock ?? 0)" type="warning" variant="tonal" density="compact" class="mb-3">
+            Quantity exceeds current stock ({{ activeItem?.stock ?? 0 }}).
+          </v-alert>
+          <div class="d-flex justify-end ga-2 mt-2">
+            <v-btn variant="outlined" size="small" @click="consumeDialog = false">Cancel</v-btn>
+            <v-btn color="primary" size="small" type="submit" :loading="quickSaving">Log usage</v-btn>
+          </div>
+        </v-form>
+      </v-card>
+    </v-dialog>
 
     <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
       {{ snackbarText }}
@@ -174,6 +265,10 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { exportToCsv } from '@/utils/exportCsv'
+import stockService from '@/api/services/stockService'
+import orderService from '@/api/services/orderService'
+import projectService from '@/api/services/projectService'
+import { useProjectStore } from '@/stores/projectStore'
 import ComponentFormDialog from '@/components/dialogs/ComponentFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 
@@ -181,11 +276,29 @@ const router = useRouter()
 const stockStore = useStockStore()
 const boxStore = useBoxStore()
 const categoryStore = useCategoryStore()
+const projectStore = useProjectStore()
+
+const restockDialog = ref(false)
+const consumeDialog = ref(false)
+const activeItem = ref(null)
+const quickSaving = ref(false)
+const restockQty = ref(1)
+const restockUnitCost = ref(0)
+const consumeQty = ref(1)
+const consumeTarget = ref(localStorage.getItem('invento_last_consume_target') || 'general')
+const consumePurpose = ref('')
+
+const consumeTargets = computed(() => [
+  { title: 'General usage', value: 'general' },
+  ...(projectStore.projects || []).map((p) => ({
+    title: p.project_name,
+    value: `project:${p.project_id}`,
+  })),
+])
 
 const page = ref(1)
-const itemsPerPage = 15
+const itemsPerPage = 25
 const searchQuery = ref('')
-const stockFilter = ref(null)
 const failedImgs = reactive(new Set())
 
 const formDialog = ref(false)
@@ -199,8 +312,15 @@ const stocks = computed(() => stockStore.stocks)
 const stockGist = computed(() => stockStore.stockGist || { total_items: 0, in_stock: 0, low_stock: 0, no_stock: 0 })
 const totalPages = computed(() => Math.max(1, Math.ceil((stockStore.totalItems || 0) / itemsPerPage)))
 
+const stockBadge = (stock) => {
+  const qty = Number(stock || 0)
+  if (qty <= 0) return { label: 'No Stock', variant: 'error' }
+  if (qty < 10) return { label: 'Low Stock', variant: 'warning' }
+  return { label: 'In Stock', variant: 'success' }
+}
+
 const formatCurrency = (val) =>
-  `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(Number(val || 0))}`
+  `₹${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(val || 0))}`
 
 const exportCsv = () =>
   exportToCsv('invento-components.csv', stocks.value, [
@@ -224,16 +344,9 @@ const loadStocks = (force = true) =>
       page: page.value,
       itemsPerPage,
       search: searchQuery.value || '',
-      extraParams: stockFilter.value ? { stock_status: stockFilter.value } : {},
     },
     force
   )
-
-const setStockFilter = (status) => {
-  stockFilter.value = status
-  page.value = 1
-  loadStocks(true)
-}
 
 const onSearch = () => {
   page.value = 1
@@ -257,11 +370,109 @@ const openDeleteDialog = (item) => {
   deleteDialog.value = true
 }
 
-const handleSaved = async () => {
-  formDialog.value = false
-  snackbarText.value = formMode.value === 'add' ? 'Component added' : 'Component updated'
-  showSnackbar.value = true
-  await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+const handleCategoryAdded = async () => {
+  await categoryStore.allCategories()
+}
+
+const handleBoxAdded = async () => {
+  await boxStore.fetchBoxes({ page: 1, page_size: 200 })
+}
+
+const handleSaved = async ({ data, isEdit, id }) => {
+  try {
+    if (isEdit && id) {
+      const payload = { ...data }
+      if (payload.image_content) {
+        payload.image_content_base64 = payload.image_content
+        delete payload.image_content
+      }
+      await stockService.updateComponent(id, payload)
+      snackbarText.value = 'Component updated'
+    } else {
+      await stockService.createComponent(data)
+      snackbarText.value = 'Component added'
+    }
+    showSnackbar.value = true
+    await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+  } catch (err) {
+    snackbarText.value = err?.response?.data?.detail || err?.message || 'Failed to save component'
+    showSnackbar.value = true
+  }
+}
+
+const openQuickRestock = (item) => {
+  activeItem.value = item
+  restockQty.value = 1
+  restockUnitCost.value = Number(item.avg_unit_price || 0)
+  restockDialog.value = true
+}
+
+const submitRestock = async () => {
+  const id = activeItem.value?.component_id ?? activeItem.value?.id
+  if (!id || restockQty.value < 1) return
+  quickSaving.value = true
+  try {
+    await orderService.createOrder({
+      order_date: new Date().toISOString().slice(0, 10),
+      status: 'Delivered',
+      parts: [{
+        component_id: id,
+        quantity_ordered: Math.floor(restockQty.value),
+        unit_cost: Number(restockUnitCost.value || 0),
+      }],
+    })
+    restockDialog.value = false
+    snackbarText.value = `Added +${restockQty.value} to ${activeItem.value.name}`
+    showSnackbar.value = true
+    await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+  } catch (err) {
+    snackbarText.value = err?.response?.data?.detail || err?.message || 'Failed to add stock'
+    showSnackbar.value = true
+  } finally {
+    quickSaving.value = false
+  }
+}
+
+const openQuickConsume = async (item) => {
+  activeItem.value = item
+  consumeQty.value = 1
+  consumePurpose.value = ''
+  if (!projectStore.projects?.length) {
+    await projectStore.fetchProjects({ page: 1, page_size: 100 })
+  }
+  consumeDialog.value = true
+}
+
+const submitConsume = async () => {
+  const id = activeItem.value?.component_id ?? activeItem.value?.id
+  if (!id || consumeQty.value < 1) return
+  quickSaving.value = true
+  try {
+    localStorage.setItem('invento_last_consume_target', consumeTarget.value)
+    if (consumeTarget.value === 'general') {
+      await stockService.addGeneralUsage(id, {
+        quantity_used: Math.floor(consumeQty.value),
+        purpose: consumePurpose.value || null,
+      })
+      snackbarText.value = `Logged -${consumeQty.value} general usage`
+    } else {
+      const projectId = Number(consumeTarget.value.replace('project:', ''))
+      await projectService.addComponentToProject(
+        projectId,
+        id,
+        Math.floor(consumeQty.value)
+      )
+      snackbarText.value = `Consumed -${consumeQty.value} for project`
+    }
+    consumeDialog.value = false
+    showSnackbar.value = true
+    await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+  } catch (err) {
+    snackbarText.value = err?.response?.data?.detail || err?.message || 'Failed to log usage'
+    showSnackbar.value = true
+  } finally {
+    quickSaving.value = false
+  }
 }
 
 const confirmDelete = async () => {
@@ -295,10 +506,10 @@ onMounted(async () => {
 }
 
 .comp-thumb {
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   border: 1px solid #e4e4e7;
-  border-radius: 4px;
+  border-radius: 3px;
   background: #fafafa;
   display: flex;
   align-items: center;
