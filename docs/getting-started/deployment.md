@@ -3,7 +3,11 @@
 ## Docker Compose (External PostgreSQL)
 
 1. Copy `.env.example` to `.env` and configure `DATABASE_URL` (external PostgreSQL required).
-2. Keep `DEBUG=false` in production and optionally set `INVENTO_API_KEY` for API/MCP/uploads authentication.
+2. Keep `DEBUG=false` in production and optionally configure:
+   - `INVENTO_USERNAME` / `INVENTO_PASSWORD` / `INVENTO_AUTH_SECRET` — browser login gate (signed `HttpOnly` cookie)
+   - `INVENTO_API_KEY` — API key for MCP clients / scripts
+   - `RATE_LIMIT_PER_MINUTE` — per-IP rate limit (default `300`, `0` to disable)
+   - `AUTO_MIGRATE` — auto-run Alembic migrations on startup (default `true`)
 3. Run:
 
 ```bash
@@ -11,6 +15,8 @@ docker compose -f docker/docker-compose.yml up -d --build
 ```
 
 ## Database Migrations
+
+With `AUTO_MIGRATE=true` (default), migrations run **automatically on API startup** (existing legacy DBs without `alembic_version` are stamped at `0001_initial_schema` first, then upgraded to `head`). To run manually with `AUTO_MIGRATE=false`:
 
 - **Fresh DB:**
   ```bash

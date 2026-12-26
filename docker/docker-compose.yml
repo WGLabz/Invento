@@ -7,6 +7,12 @@ services:
       - ../.env
     environment:
       DATA_DIR: /data
+      AUTO_MIGRATE: "${AUTO_MIGRATE:-true}"
+      RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-300}"
+      INVENTO_USERNAME: "${INVENTO_USERNAME:-}"
+      INVENTO_PASSWORD: "${INVENTO_PASSWORD:-}"
+      INVENTO_AUTH_SECRET: "${INVENTO_AUTH_SECRET:-}"
+      INVENTO_API_KEY: "${INVENTO_API_KEY:-}"
     volumes:
       - ../data:/data
     ports:

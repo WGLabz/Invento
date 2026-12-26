@@ -20,7 +20,12 @@ Required variable in `.env`:
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
 ```
 
-Optional settings (defaults shown in `.env.example`):
+Optional settings (all documented in `.env.example`):
+- `INVENTO_USERNAME` / `INVENTO_PASSWORD` — enable browser session login when both are set
+- `INVENTO_AUTH_SECRET` — secret for signing session cookies (32+ random chars in prod)
+- `INVENTO_API_KEY` — API key for MCP clients / scripts (`X-API-Key` or `Authorization: Bearer`)
+- `RATE_LIMIT_PER_MINUTE` — per-IP rate limit (default `300`, `0` to disable)
+- `AUTO_MIGRATE` — automatically run Alembic migrations on startup (default `true`; stamps legacy DBs at `0001_initial_schema` before upgrading)
 - `DATA_DIR` — persistent root directory (mapped to `/data` in Docker)
 - `CORS_ORIGINS` — comma-separated allowed origins
 - `MCP_ENABLED` — enable/disable the built-in MCP server at `/mcp`
@@ -41,14 +46,16 @@ docker compose -f docker/docker-compose.yml up -d --build
 
 ## Database Migrations (Alembic)
 
-Run once after initial deploy (from `api/` or inside the `api` container):
+When `AUTO_MIGRATE=true` (the default), the API runs Alembic migrations **automatically on startup** — on an existing legacy database without `alembic_version`, it stamps `0001_initial_schema` first and then upgrades to `head`.
+
+To run manually instead (set `AUTO_MIGRATE=false`):
 
 ```bash
 # Brand-new empty database
 uv run alembic upgrade head
 
 # Existing database with pre-existing Invento tables
-uv run alembic stamp 0001_initial_schema
+uv run alembic stamp 0001_initial_schema && uv run alembic upgrade head
 ```
 
 ## Releases (GHCR)
