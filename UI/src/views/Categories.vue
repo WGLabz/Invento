@@ -1,506 +1,208 @@
 <template>
-  <v-container fluid class="pa-6 categories-page">
-    <!-- Page Header -->
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
-          <div class="d-flex align-center ga-3">
-            <v-avatar size="48" color="primary" class="header-avatar">
-              <v-icon size="28">mdi-shape</v-icon>
-            </v-avatar>
-            <div>
-              <h1 class="text-h4 font-weight-bold mb-1">Categories</h1>
-              <p class="text-body-2 text-medium-emphasis mb-0">
-                Manage and organize your {{ categoryStore.totalCategories || 0 }} categories
-              </p>
-            </div>
-          </div>
-          <BaseButton 
-            variant="contained" 
-            color="primary" 
-            size="large" 
-            class="add-category-btn" 
-            @click="openAddDialog"
-          >
-            <v-icon class="mr-2">mdi-plus</v-icon>
-            Add Category
-          </BaseButton>
-        </div>
-      </v-col>
-    </v-row>
+  <v-container fluid class="pa-6">
+    <PageHeader
+      title="Categories"
+      :subtitle="`Organize components across ${categoryStore.totalCategories} categories`"
+    >
+      <template #actions>
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
+          Add category
+        </v-btn>
+      </template>
+    </PageHeader>
 
-    <!-- Stats Cards -->
-    <v-row class="mb-6" dense>
-      <v-col cols="12" sm="6" md="3">
-        <BaseStatCard
-          icon="mdi-shape"
-          label="Total"
-          :value="categoryStore.totalCategories || 0"
-          subtitle="Categories"
-          color="primary"
-          gradient="primary"
+    <v-row dense class="mb-5">
+      <v-col cols="6" md="3">
+        <KpiCard
+          label="Total categories"
+          :value="categoryStore.totalCategories"
+          meta="Defined groups"
+          icon="mdi-shape-outline"
         />
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <BaseStatCard
-          icon="mdi-check-circle"
+      <v-col cols="6" md="3">
+        <KpiCard
           label="Active"
-          :value="categoryStore.activeCategories || 0"
-          subtitle="Active"
-          color="success"
-          gradient="success"
+          :value="categoryStore.activeCategories"
+          meta="With components"
+          icon="mdi-check-circle-outline"
         />
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <BaseStatCard
-          icon="mdi-close-circle"
+      <v-col cols="6" md="3">
+        <KpiCard
           label="Empty"
-          :value="categoryStore.emptyCategories || 0"
-          subtitle="Empty"
-          color="grey"
-          gradient="grey"
+          :value="categoryStore.emptyCategories"
+          meta="No components"
+          icon="mdi-close-circle-outline"
         />
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <BaseStatCard
-          icon="mdi-database"
-          label="Items"
-          :value="categoryStore.totalComponents || 0"
-          subtitle="Components"
-          color="info"
-          gradient="info"
+      <v-col cols="6" md="3">
+        <KpiCard
+          label="Components"
+          :value="categoryStore.totalComponents"
+          meta="Total categorized"
+          icon="mdi-cube-outline"
         />
       </v-col>
     </v-row>
 
-    <!-- Search Bar -->
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="search-wrapper">
-          <v-text-field 
-            v-model="searchQuery" 
-            placeholder="Search categories by name..." 
-            prepend-inner-icon="mdi-magnify"
-            clearable 
-            density="comfortable" 
-            variant="outlined" 
-            @keyup.enter="onSearch" 
-            @click:clear="onSearch"
-            hide-details
-            class="search-field"
-          />
-          <BaseButton 
-            variant="contained" 
-            color="primary" 
-            @click="onSearch" 
-            size="large" 
-            class="search-btn"
-            aria-label="Search"
-          >
-            Search
-          </BaseButton>
-        </div>
-      </v-col>
-    </v-row>
+    <DataToolbar
+      v-model="searchQuery"
+      placeholder="Search categories by name..."
+      @search="onSearch"
+    />
 
-    <!-- Main Content Card -->
-    <BaseCard elevation="0" class="main-card">
-      <!-- Loading State -->
-      <BaseLoading 
-        v-if="categoryStore.loading && categories.length === 0" 
-        type="skeleton" 
-        :count="8" 
-        label="Loading categories..." 
-      />
+    <v-card elevation="0">
+      <div v-if="categoryStore.loading && categories.length === 0" class="d-flex justify-center py-12">
+        <v-progress-circular indeterminate color="primary" size="28" width="2" />
+      </div>
 
-      <!-- Empty State -->
-      <BaseEmpty 
+      <EmptyState
         v-else-if="categories.length === 0"
         icon="mdi-shape-outline"
         title="No categories found"
-        :description="searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first category'"
-        :action-button="!searchQuery"
-        action-text="Add Your First Category"
-        @action="openAddDialog"
+        :description="searchQuery ? `No categories match '${searchQuery}'.` : 'Create your first category.'"
       />
 
-      <!-- Categories List -->
-      <div v-else>
-        <!-- Table Header -->
-        <div class="table-header pa-4">
-          <v-row align="center" no-gutters>
-            <v-col cols="12" sm="6" md="5">
-              <span class="text-subtitle-2 font-weight-bold text-medium-emphasis">
-                CATEGORY NAME
-              </span>
-            </v-col>
-            <v-col cols="12" sm="3" md="3" class="d-none d-sm-block text-center">
-              <span class="text-subtitle-2 font-weight-bold text-medium-emphasis">
-                COMPONENTS
-              </span>
-            </v-col>
-            <v-col cols="12" sm="3" md="2" class="d-none d-sm-block text-center">
-              <span class="text-subtitle-2 font-weight-bold text-medium-emphasis">
-                STATUS
-              </span>
-            </v-col>
-            <v-col cols="12" md="2" class="d-none d-md-block text-right">
-              <span class="text-subtitle-2 font-weight-bold text-medium-emphasis">
-                ACTIONS
-              </span>
-            </v-col>
-          </v-row>
-        </div>
+      <v-table v-else density="comfortable">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="text-right">Components</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="cat in categories" :key="cat.category_id">
+            <td class="font-weight-medium">{{ cat.category_name }}</td>
+            <td class="text-right tabular-nums">{{ cat.component_count || 0 }}</td>
+            <td>
+              <StatusBadge :label="(cat.component_count || 0) > 0 ? 'Active' : 'Empty'" dot />
+            </td>
+            <td class="text-right">
+              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(cat)" />
+              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(cat)" />
+            </td>
+          </tr>
+        </tbody>
+      </v-table>
 
-        <v-divider />
-
-        <!-- Table Rows -->
-        <div class="table-body">
-          <div 
-            v-for="(category, index) in categories" 
-            :key="category.category_id"
-            class="table-row"
-            :class="{ 'border-bottom': index < categories.length - 1 }"
-          >
-            <v-row align="center" no-gutters class="pa-4">
-              <!-- Category Name -->
-              <v-col cols="12" sm="6" md="5">
-                <div class="d-flex align-center ga-3">
-                  <v-avatar 
-                    color="primary" 
-                    size="40" 
-                    variant="tonal"
-                    class="category-icon"
-                  >
-                    <v-icon size="20">mdi-shape</v-icon>
-                  </v-avatar>
-                  <div>
-                    <div class="text-subtitle-1 font-weight-medium category-name">
-                      {{ category.category_name }}
-                    </div>
-                    <div class="text-caption text-medium-emphasis d-sm-none">
-                      {{ category.component_count || 0 }} items
-                      <v-chip 
-                        :color="category.component_count > 0 ? 'success' : 'grey'" 
-                        size="x-small" 
-                        variant="flat"
-                        class="ml-2"
-                      >
-                        {{ category.component_count > 0 ? 'Active' : 'Empty' }}
-                      </v-chip>
-                    </div>
-                  </div>
-                </div>
-              </v-col>
-
-              <!-- Component Count (Desktop) -->
-              <v-col cols="3" class="d-none d-sm-block text-center">
-                <div class="d-flex align-center justify-center ga-1">
-                  <v-icon size="18" color="primary">mdi-package-variant</v-icon>
-                  <span class="text-body-1 font-weight-medium">
-                    {{ category.component_count || 0 }}
-                  </span>
-                </div>
-              </v-col>
-
-              <!-- Status (Desktop) -->
-              <v-col cols="3" md="2" class="d-none d-sm-flex justify-center">
-                <v-chip 
-                  :color="category.component_count > 0 ? 'success' : 'grey'" 
-                  size="small" 
-                  variant="tonal"
-                >
-                  {{ category.component_count > 0 ? 'Active' : 'Empty' }}
-                </v-chip>
-              </v-col>
-
-              <!-- Actions -->
-              <v-col cols="12" md="2" class="mt-3 mt-md-0">
-                <div class="d-flex ga-2 justify-end">
-                  <BaseButton 
-                    variant="tonal" 
-                    color="primary" 
-                    size="small"
-                    class="action-btn"
-                    @click="editItem(category)"
-                    aria-label="Edit category"
-                  >
-                    <v-icon size="18">mdi-pencil</v-icon>
-                    <span class="d-none d-lg-inline ml-1">Edit</span>
-                  </BaseButton>
-                  <BaseButton 
-                    variant="tonal" 
-                    color="error" 
-                    size="small"
-                    class="action-btn"
-                    @click="deleteItem(category)"
-                    aria-label="Delete category"
-                  >
-                    <v-icon size="18">mdi-delete</v-icon>
-                    <span class="d-none d-lg-inline ml-1">Delete</span>
-                  </BaseButton>
-                </div>
-              </v-col>
-            </v-row>
-          </div>
-        </div>
-
-        <!-- Pagination -->
-        <template v-if="totalPages > 1">
-          <v-divider />
-          <div class="pa-4 d-flex justify-space-between align-center flex-wrap ga-3">
-            <div class="text-body-2 text-medium-emphasis">
-              Showing {{ ((page - 1) * itemsPerPage) + 1 }} to 
-              {{ Math.min(page * itemsPerPage, categoryStore.totalCategories) }} 
-              of {{ categoryStore.totalCategories }} categories
-            </div>
-            <v-pagination 
-              v-model="page" 
-              :length="totalPages" 
-              @update:model-value="onPageChange" 
-              :total-visible="5"
-              size="small" 
-              rounded="circle"
-            />
-          </div>
-        </template>
+      <div v-if="totalPages > 1" class="d-flex align-center justify-space-between px-4 py-3 border-top-hairline">
+        <span class="text-caption text-medium-emphasis tabular-nums">
+          Page {{ page }} of {{ totalPages }} ({{ categoryStore.totalItems }} categories)
+        </span>
+        <v-pagination
+          v-model="page"
+          :length="totalPages"
+          density="compact"
+          :total-visible="5"
+          @update:model-value="loadCategories"
+        />
       </div>
-    </BaseCard>
+    </v-card>
 
-    <!-- Dialogs -->
-    <category-form-dialog 
-      v-model="showAddEditDialog" 
-      :category-item="selectedCategory" 
-      @success="handleSuccess" 
+    <CategoryFormDialog
+      v-model="formDialog"
+      :category="selectedCategory"
+      :mode="formMode"
+      @saved="handleSaved"
     />
-    
-    <delete-confirm-dialog 
-      v-model="showDeleteDialog" 
+    <DeleteConfirmDialog
+      v-model="deleteDialog"
       :item-name="selectedCategory?.category_name"
-      @confirm="handleDelete" 
+      item-type="category"
+      @confirm="confirmDelete"
     />
+
+    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
+      {{ snackbarText }}
+    </v-snackbar>
   </v-container>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
-import { useNotification } from '@/composables/useNotification'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import KpiCard from '@/components/ui/KpiCard.vue'
+import DataToolbar from '@/components/ui/DataToolbar.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import CategoryFormDialog from '@/components/dialogs/CategoryFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
-import BaseStatCard from '@/components/base/BaseStatCard.vue'
 
 const categoryStore = useCategoryStore()
-const { success, error } = useNotification()
 
 const page = ref(1)
-const itemsPerPage = ref(15)
+const itemsPerPage = 15
 const searchQuery = ref('')
 
-const showAddEditDialog = ref(false)
+const formDialog = ref(false)
+const formMode = ref('add')
+const deleteDialog = ref(false)
 const selectedCategory = ref(null)
-const showDeleteDialog = ref(false)
+const showSnackbar = ref(false)
+const snackbarText = ref('')
 
-const categories = computed(() => categoryStore.categories || [])
+const categories = computed(() => categoryStore.categories)
+const totalPages = computed(() => Math.max(1, Math.ceil((categoryStore.totalItems || 0) / itemsPerPage)))
 
-const totalPages = computed(() => {
-  const total = categoryStore.totalCategories || 0
-  return Math.ceil(total / itemsPerPage.value) || 1
-})
+const loadCategories = () =>
+  categoryStore.fetchCategories({
+    page: page.value,
+    page_size: itemsPerPage,
+    search: searchQuery.value || undefined,
+  })
 
-const loadCategories = async () => {
-  try {
-    await categoryStore.fetchCategories({
-      page: page.value,
-      pageSize: itemsPerPage.value,
-      search: searchQuery.value
-    })
-  } catch (err) {
-    console.error('Error loading categories:', err)
-    error('Failed to load categories. Please try again.')
-  }
-}
-
-const onSearch = async () => {
+const onSearch = () => {
   page.value = 1
-  await loadCategories()
-}
-
-const onPageChange = async () => {
-  await loadCategories()
+  loadCategories()
 }
 
 const openAddDialog = () => {
   selectedCategory.value = null
-  showAddEditDialog.value = true
+  formMode.value = 'add'
+  formDialog.value = true
 }
 
-const editItem = (category) => {
-  selectedCategory.value = category
-  showAddEditDialog.value = true
+const openEditDialog = (cat) => {
+  selectedCategory.value = cat
+  formMode.value = 'edit'
+  formDialog.value = true
 }
 
-const deleteItem = (category) => {
-  selectedCategory.value = category
-  showDeleteDialog.value = true
+const openDeleteDialog = (cat) => {
+  selectedCategory.value = cat
+  deleteDialog.value = true
 }
 
-const handleDelete = async () => {
+const handleSaved = async () => {
+  formDialog.value = false
+  snackbarText.value = formMode.value === 'add' ? 'Category added' : 'Category updated'
+  showSnackbar.value = true
+  await loadCategories()
+}
+
+const confirmDelete = async () => {
+  if (!selectedCategory.value) return
   try {
     await categoryStore.deleteCategory(selectedCategory.value.category_id)
-    showDeleteDialog.value = false
-    success('Category deleted successfully!')
+    deleteDialog.value = false
+    snackbarText.value = 'Category deleted'
+    showSnackbar.value = true
     await loadCategories()
   } catch (err) {
-    console.error('Error deleting category:', err)
-    error(
-      err?.response?.data?.message || 
-      err?.message || 
-      'Failed to delete category. Please try again.'
-    )
+    snackbarText.value = err.response?.data?.detail || err.message || 'Failed to delete category'
+    showSnackbar.value = true
   }
 }
 
-const handleSuccess = async () => {
-  try {
-    showAddEditDialog.value = false
-    await loadCategories()
-  } catch (err) {
-    console.error('Error refreshing categories:', err)
-    error('Failed to refresh categories list.')
-  }
-}
-
-onMounted(() => loadCategories())
+onMounted(loadCategories)
 </script>
 
 <style scoped>
-.categories-page {
-  background: #fafafa;
-  min-height: 100vh;
-}
-
-.header-avatar {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
-}
-
-.add-category-btn {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  text-transform: none;
-  letter-spacing: 0.5px;
-}
-
-/* Search */
-.search-wrapper {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-field {
-  flex: 1;
-}
-
-.search-btn {
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  min-height: 46px;
-  padding: 0 24px;
-  text-transform: none;
-  letter-spacing: 0.5px;
-}
-
-/* Main Card */
-.main-card {
-  border: 1px solid #e4e4e7;
-  border-radius: 6px;
-  background: white;
-  overflow: hidden;
-}
-
-/* Table Header */
-.table-header {
-  background: #f4f4f5;
-  border-bottom: 2px solid #e4e4e7;
-}
-
-/* Table Body */
-.table-body {
-  background: white;
-}
-
-.table-row {
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.table-row:hover {
-  background: #f4f4f5;
-}
-
-.table-row.border-bottom {
-  border-bottom: 1px solid #f0f3f7;
-}
-
-/* Category Icon */
-.category-icon {
-  flex-shrink: 0;
-}
-
-.category-name {
-  color: #1e293b;
-  line-height: 1.4;
-}
-
-/* Action Buttons */
-.action-btn {
-  min-width: 36px !important;
-  height: 36px;
-  border-radius: 8px;
-  text-transform: none;
-  font-size: 0.875rem;
-}
-
-.action-btn :deep(.v-icon) {
-  margin: 0 !important;
-}
-
-/* Responsive */
-@media (max-width: 959px) {
-  .table-row {
-    padding: 8px 0;
-  }
-}
-
-@media (max-width: 599px) {
-  .search-btn {
-    min-width: 46px;
-    width: 46px;
-    padding: 0;
-  }
-  
-  .search-btn span {
-    display: none;
-  }
-}
-
-/* Animations */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.table-row {
-  animation: fadeIn 0.3s ease-out;
+.border-top-hairline {
+  border-top: 1px solid #e4e4e7;
 }
 </style>
