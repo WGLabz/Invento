@@ -103,6 +103,17 @@
               />
             </template>
           </v-tooltip>
+          <v-tooltip v-if="showLogout" text="Sign out" location="end" :disabled="mobile || !rail">
+            <template #activator="{ props: loProps }">
+              <v-list-item
+                v-bind="loProps"
+                prepend-icon="mdi-logout"
+                title="Sign out"
+                class="nav-item mb-1"
+                @click="$emit('logout')"
+              />
+            </template>
+          </v-tooltip>
           <v-tooltip
             v-if="!mobile"
             :text="rail ? 'Expand sidebar' : 'Collapse sidebar'"
@@ -164,6 +175,11 @@ import { useBoxStore } from '@/stores/boxStore'
 import { useStockStore } from '@/stores/stockStore'
 import { useVendorStore } from '@/stores/vendorStore'
 import { useNotification } from '@/composables/useNotification'
+
+defineProps({
+  showLogout: { type: Boolean, default: false },
+})
+defineEmits(['logout'])
 
 const { smAndDown: mobile } = useDisplay()
 const categoryStore = useCategoryStore()

@@ -26,7 +26,19 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     mcp_enabled: bool = True
     invento_api_key: str = ""
+    invento_username: str = ""
+    invento_password: str = ""
+    invento_auth_secret: str = ""
+    rate_limit_per_minute: int = 300
     max_upload_bytes: int = 5 * 1024 * 1024
+
+    @property
+    def password_auth_enabled(self) -> bool:
+        return bool(self.invento_username.strip() and self.invento_password)
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.invento_api_key.strip() or self.password_auth_enabled)
 
     @property
     def uploads_dir(self) -> Path:

@@ -1,20 +1,49 @@
 <template>
-  <AppLayout>
+  <LoginGate v-if="needsLogin" @authenticated="onAuthenticated" />
+  <AppLayout v-else :show-logout="passwordAuthEnabled" @logout="onLogout">
     <router-view />
   </AppLayout>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useTheme } from 'vuetify'
 import { useSettingsStore } from '@/stores/settingsStore'
+import apiClient from '@/api/config'
 import AppLayout from '@/layouts/AppLayout.vue'
+import LoginGate from '@/components/LoginGate.vue'
 
 const theme = useTheme()
 const settingsStore = useSettingsStore()
 
-onMounted(() => {
+const needsLogin = ref(false)
+const passwordAuthEnabled = ref(false)
+
+const checkAuth = async () => {
+  try {
+    const status = await apiClient.get('/auth/status')
+    passwordAuthEnabled.value = !!status?.password_auth_enabled
+    needsLogin.value = !!(status?.auth_enabled && !status?.authenticated)
+  } catch {
+    needsLogin.value = false
+  }
+}
+
+const onAuthenticated = () => {
+  needsLogin.value = false
+}
+
+const onLogout = async () => {
+  try {
+    await apiClient.post('/auth/logout')
+  } finally {
+    needsLogin.value = true
+  }
+}
+
+onMounted(async () => {
   theme.global.name.value = settingsStore.darkMode ? 'dark' : 'light'
+  await checkAuth()
 })
 </script>
 

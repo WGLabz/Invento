@@ -1,8 +1,8 @@
-import hmac
 import json
 import logging
 import time
 import uuid
+from collections import defaultdict, deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.routers import api_router
+from app.routers.auth import is_request_authenticated
 
 logger = logging.getLogger("invento.access")
 
@@ -21,6 +22,9 @@ PUBLIC_PATHS = {
     "/api/v1/health",
     "/api/v1/health/live",
     "/api/v1/health/ready",
+    "/api/v1/auth/status",
+    "/api/v1/auth/login",
+    "/api/v1/auth/logout",
     "/docs",
     "/redoc",
     "/openapi.json",
@@ -34,19 +38,10 @@ def _configure_logging(level: str) -> None:
     )
 
 
-def _extract_api_key(request: Request) -> str:
-    header_key = request.headers.get("x-api-key")
-    if header_key:
-        return header_key.strip()
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        return auth[7:].strip()
-    return ""
-
-
 def create_app() -> FastAPI:
     settings = get_settings()
     _configure_logging(settings.log_level)
+    rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 
     mcp_app = None
     if settings.mcp_enabled:
@@ -69,7 +64,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
+        version="0.2.0",
         debug=settings.debug,
         lifespan=lifespan,
     )
@@ -79,11 +74,29 @@ def create_app() -> FastAPI:
         request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
         request.state.request_id = request_id
         start = time.perf_counter()
-
-        api_key = settings.invento_api_key.strip()
         path = request.url.path
+
+        # Per-IP sliding-window rate limiter (skips liveness probe)
+        limit = settings.rate_limit_per_minute
+        if limit > 0 and path != "/api/v1/health/live" and (
+            path.startswith("/api/") or path.startswith("/mcp")
+        ):
+            now = time.monotonic()
+            client_ip = request.client.host if request.client else "unknown"
+            bucket = rate_buckets[client_ip]
+            cutoff = now - 60.0
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded", "request_id": request_id},
+                    headers={"X-Request-ID": request_id, "Retry-After": "60"},
+                )
+            bucket.append(now)
+
         if (
-            api_key
+            settings.auth_enabled
             and request.method != "OPTIONS"
             and path not in PUBLIC_PATHS
             and (
@@ -91,14 +104,13 @@ def create_app() -> FastAPI:
                 or path.startswith("/mcp")
                 or path.startswith("/uploads/")
             )
+            and not is_request_authenticated(request)
         ):
-            provided = _extract_api_key(request)
-            if not provided or not hmac.compare_digest(provided, api_key):
-                return JSONResponse(
-                    status_code=401,
-                    content={"detail": "Invalid or missing API key", "request_id": request_id},
-                    headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
-                )
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authentication required", "request_id": request_id},
+                headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
+            )
 
         response = await call_next(request)
         duration_ms = round((time.perf_counter() - start) * 1000, 2)

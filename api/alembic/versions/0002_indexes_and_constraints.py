@@ -35,21 +35,21 @@ def upgrade() -> None:
     op.create_index("ix_boxes_box_code", "boxes", ["box_code"])
     op.create_index("ix_categories_category_name", "categories", ["category_name"])
 
-    op.create_check_constraint(
-        "ck_order_parts_qty_pos", "order_parts", "quantity_ordered > 0"
-    )
-    op.create_check_constraint(
-        "ck_order_parts_unit_cost_nonneg", "order_parts", "unit_cost >= 0"
-    )
-    op.create_check_constraint(
-        "ck_general_usage_qty_pos", "general_usage", "quantity_used > 0"
-    )
-    op.create_check_constraint(
-        "ck_orders_total_cost_nonneg", "orders", "total_cost >= 0"
-    )
-    op.create_check_constraint(
-        "ck_project_components_qty_pos", "project_components", "quantity_used > 0"
-    )
+    # Use NOT VALID on PostgreSQL so legacy rows never block migration; new writes are checked.
+    checks = [
+        ("ck_order_parts_qty_pos", "order_parts", "quantity_ordered > 0"),
+        ("ck_order_parts_unit_cost_nonneg", "order_parts", "unit_cost >= 0"),
+        ("ck_general_usage_qty_pos", "general_usage", "quantity_used > 0"),
+        ("ck_orders_total_cost_nonneg", "orders", "total_cost >= 0"),
+        ("ck_project_components_qty_pos", "project_components", "quantity_used > 0"),
+    ]
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        for name, table, expr in checks:
+            op.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({expr}) NOT VALID")
+    else:
+        for name, table, expr in checks:
+            op.create_check_constraint(name, table, expr)
 
 
 def downgrade() -> None:

@@ -252,7 +252,7 @@
                   Version
                 </v-list-item-title>
                 <v-list-item-subtitle class="text-subtitle-1 font-weight-medium">
-                  1.0.0
+                  0.2.0
                 </v-list-item-subtitle>
               </v-list-item>
 

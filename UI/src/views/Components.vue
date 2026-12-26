@@ -246,8 +246,11 @@
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
+    <v-snackbar v-model="showSnackbar" color="primary" :timeout="5000" location="bottom right">
+      <span>{{ snackbarText }}</span>
+      <template v-if="undoAction" #actions>
+        <v-btn variant="text" size="small" @click="runUndo">Undo</v-btn>
+      </template>
     </v-snackbar>
   </v-container>
 </template>
@@ -265,6 +268,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { exportToCsv } from '@/utils/exportCsv'
+import apiClient from '@/api/config'
 import stockService from '@/api/services/stockService'
 import orderService from '@/api/services/orderService'
 import projectService from '@/api/services/projectService'
@@ -307,6 +311,27 @@ const deleteDialog = ref(false)
 const selectedComponent = ref(null)
 const showSnackbar = ref(false)
 const snackbarText = ref('')
+const undoAction = ref(null)
+
+const notify = (text, undoFn = null) => {
+  snackbarText.value = text
+  undoAction.value = undoFn
+  showSnackbar.value = true
+}
+
+const runUndo = async () => {
+  const fn = undoAction.value
+  undoAction.value = null
+  showSnackbar.value = false
+  if (!fn) return
+  try {
+    await fn()
+    await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+    notify('Action undone')
+  } catch (err) {
+    notify(err?.response?.data?.detail || err?.message || 'Failed to undo')
+  }
+}
 
 const stocks = computed(() => stockStore.stocks)
 const stockGist = computed(() => stockStore.stockGist || { total_items: 0, in_stock: 0, low_stock: 0, no_stock: 0 })
@@ -410,24 +435,28 @@ const openQuickRestock = (item) => {
 const submitRestock = async () => {
   const id = activeItem.value?.component_id ?? activeItem.value?.id
   if (!id || restockQty.value < 1) return
+  const qty = Math.floor(restockQty.value)
+  const name = activeItem.value.name
   quickSaving.value = true
   try {
-    await orderService.createOrder({
+    const created = await orderService.createOrder({
       order_date: new Date().toISOString().slice(0, 10),
       status: 'Delivered',
       parts: [{
         component_id: id,
-        quantity_ordered: Math.floor(restockQty.value),
+        quantity_ordered: qty,
         unit_cost: Number(restockUnitCost.value || 0),
       }],
     })
     restockDialog.value = false
-    snackbarText.value = `Added +${restockQty.value} to ${activeItem.value.name}`
-    showSnackbar.value = true
+    const orderId = created?.order_id
+    notify(
+      `Added +${qty} to ${name}`,
+      orderId ? () => orderService.deleteOrder(orderId) : null
+    )
     await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
   } catch (err) {
-    snackbarText.value = err?.response?.data?.detail || err?.message || 'Failed to add stock'
-    showSnackbar.value = true
+    notify(err?.response?.data?.detail || err?.message || 'Failed to add stock')
   } finally {
     quickSaving.value = false
   }
@@ -446,30 +475,35 @@ const openQuickConsume = async (item) => {
 const submitConsume = async () => {
   const id = activeItem.value?.component_id ?? activeItem.value?.id
   if (!id || consumeQty.value < 1) return
+  const qty = Math.floor(consumeQty.value)
   quickSaving.value = true
   try {
     localStorage.setItem('invento_last_consume_target', consumeTarget.value)
     if (consumeTarget.value === 'general') {
-      await stockService.addGeneralUsage(id, {
-        quantity_used: Math.floor(consumeQty.value),
+      const created = await stockService.addGeneralUsage(id, {
+        quantity_used: qty,
         purpose: consumePurpose.value || null,
       })
-      snackbarText.value = `Logged -${consumeQty.value} general usage`
+      const usageId = created?.usage_id
+      notify(
+        `Logged -${qty} general usage`,
+        usageId ? () => apiClient.delete(`/components/${id}/general-usage/${usageId}`) : null
+      )
     } else {
       const projectId = Number(consumeTarget.value.replace('project:', ''))
-      await projectService.addComponentToProject(
-        projectId,
-        id,
-        Math.floor(consumeQty.value)
+      const updated = await projectService.addComponentToProject(projectId, id, qty)
+      const prevQty = (updated?.quantity_used || qty) - qty
+      notify(
+        `Consumed -${qty} for project`,
+        () => prevQty > 0
+          ? apiClient.patch(`/projects/${projectId}/components/${id}`, null, { params: { quantity_used: prevQty } })
+          : apiClient.delete(`/projects/${projectId}/components/${id}`)
       )
-      snackbarText.value = `Consumed -${consumeQty.value} for project`
     }
     consumeDialog.value = false
-    showSnackbar.value = true
     await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
   } catch (err) {
-    snackbarText.value = err?.response?.data?.detail || err?.message || 'Failed to log usage'
-    showSnackbar.value = true
+    notify(err?.response?.data?.detail || err?.message || 'Failed to log usage')
   } finally {
     quickSaving.value = false
   }

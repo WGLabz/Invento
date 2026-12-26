@@ -160,8 +160,27 @@ def update_order(db: Session, order_id: int, payload: OrderUpdate) -> OrderDetai
     if not order:
         raise NotFoundError(f"Order {order_id} not found")
     data = payload.model_dump(exclude_unset=True)
+    parts_data = data.pop("parts", None)
     if data.get("vendor_id") is not None and not db.get(Vendor, data["vendor_id"]):
         raise NotFoundError(f"Vendor {data['vendor_id']} not found")
+    if parts_data is not None:
+        for part in payload.parts or []:
+            if not db.get(Component, part.component_id):
+                raise NotFoundError(f"Component {part.component_id} not found")
+        order.parts.clear()
+        for part in payload.parts or []:
+            order.parts.append(
+                OrderPart(
+                    component_id=part.component_id,
+                    quantity_ordered=part.quantity_ordered,
+                    unit_cost=part.unit_cost,
+                    url=part.url,
+                )
+            )
+        if "total_cost" not in data:
+            order.total_cost = sum(
+                (p.unit_cost * p.quantity_ordered for p in payload.parts or []), Decimal("0")
+            )
     for field, value in data.items():
         setattr(order, field, value)
     db.commit()

@@ -101,3 +101,64 @@ def test_api_key_enforced_when_configured(monkeypatch: pytest.MonkeyPatch) -> No
         assert res.status_code == 200
     finally:
         get_settings.cache_clear()
+
+
+def test_env_password_login_cookie_and_logout(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INVENTO_USERNAME", "admin")
+    monkeypatch.setenv("INVENTO_PASSWORD", "lab-pass-123")
+    monkeypatch.setenv("INVENTO_AUTH_SECRET", "test-secret-key")
+    monkeypatch.setenv("APP_ENV", "development")
+    get_settings.cache_clear()
+    try:
+        secured_app = create_app()
+        secured_app.dependency_overrides[get_db] = lambda: (yield _StubSession())
+        client = TestClient(secured_app)
+
+        # Unauthenticated status reports auth enabled
+        st = client.get("/api/v1/auth/status").json()
+        assert st["auth_enabled"] is True
+        assert st["password_auth_enabled"] is True
+        assert st["authenticated"] is False
+
+        # Protected endpoint blocked
+        assert client.get("/api/v1/components").status_code == 401
+
+        # Wrong password rejected
+        assert (
+            client.post(
+                "/api/v1/auth/login", json={"username": "admin", "password": "wrong"}
+            ).status_code
+            == 401
+        )
+
+        # Valid login sets HttpOnly cookie and grants access
+        login_res = client.post(
+            "/api/v1/auth/login", json={"username": "admin", "password": "lab-pass-123"}
+        )
+        assert login_res.status_code == 200
+        assert client.get("/api/v1/components").status_code == 200
+
+        # Logout clears cookie
+        assert client.post("/api/v1/auth/logout").status_code == 200
+        assert client.get("/api/v1/components").status_code == 401
+    finally:
+        get_settings.cache_clear()
+
+
+def test_rate_limit_returns_429(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "2")
+    get_settings.cache_clear()
+    try:
+        limited_app = create_app()
+        limited_app.dependency_overrides[get_db] = lambda: (yield _StubSession())
+        client = TestClient(limited_app)
+
+        assert client.get("/api/v1/components").status_code == 200
+        assert client.get("/api/v1/components").status_code == 200
+        res = client.get("/api/v1/components")
+        assert res.status_code == 429
+        assert res.headers.get("retry-after") == "60"
+        # Liveness probe stays exempt
+        assert client.get("/api/v1/health/live").status_code == 200
+    finally:
+        get_settings.cache_clear()

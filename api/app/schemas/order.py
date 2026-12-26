@@ -37,6 +37,7 @@ class OrderUpdate(BaseModel):
     delivery_date: date | None = None
     total_cost: Decimal | None = Field(default=None, ge=0)
     status: str | None = Field(default=None, max_length=50)
+    parts: list[OrderPartCreate] | None = None
 
 
 class OrderOut(BaseModel):
