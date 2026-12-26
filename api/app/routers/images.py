@@ -49,7 +49,10 @@ def get_vendor_icon(vendor_id: int, db: Session = Depends(get_db)) -> Response:
     vendor = db.get(Vendor, vendor_id)
     if not vendor or not vendor.vendor_icon_content:
         raise HTTPException(status_code=404, detail="Vendor icon not found")
-    return Response(content=vendor.vendor_icon_content, media_type=_media_type(vendor.vendor_icon_type))
+    return Response(
+        content=vendor.vendor_icon_content,
+        media_type=_media_type(vendor.vendor_icon_type),
+    )
 
 
 @router.get("/{filename}")

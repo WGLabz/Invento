@@ -1,4 +1,4 @@
-from datetime import date, datetime
+import datetime as dt
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -11,8 +11,8 @@ class Project(Base):
 
     project_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     project_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    start_date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
     status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_yt_project: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
@@ -37,7 +37,7 @@ class ProjectComponent(Base):
         ForeignKey("components.component_id"), primary_key=True
     )
     quantity_used: Mapped[int] = mapped_column(Integer, nullable=False)
-    date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
 
     project: Mapped[Project] = relationship(back_populates="components")
     component: Mapped["Component"] = relationship(back_populates="project_usages")  # noqa: F821
@@ -51,7 +51,9 @@ class Video(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     script: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    publish_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    publish_date: Mapped[dt.datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
     projects_id: Mapped[int | None] = mapped_column(
         ForeignKey("projects.project_id"), nullable=True, unique=True
     )
@@ -75,10 +77,12 @@ class VideoHistory(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     script: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    publish_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    publish_date: Mapped[dt.datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
     youtube_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_project: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    updated_at: Mapped[datetime | None] = mapped_column(
+    updated_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=False), server_default=func.now(), nullable=True
     )
 
@@ -91,7 +95,7 @@ class VideoStatus(Base):
     status_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     video_id: Mapped[int | None] = mapped_column(ForeignKey("video.video_id"), nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False)
-    date_changed: Mapped[datetime | None] = mapped_column(
+    date_changed: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=False), server_default=func.now(), nullable=True
     )
 

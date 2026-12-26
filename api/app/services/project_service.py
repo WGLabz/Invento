@@ -49,7 +49,9 @@ def get_project(db: Session, project_id: int) -> ProjectOut:
 
 def get_project_meta(db: Session) -> ProjectMeta:
     total = db.scalar(select(func.count(Project.project_id))) or 0
-    active = db.scalar(select(func.count(Project.project_id)).where(Project.status != "COMPLETE")) or 0
+    active = (
+        db.scalar(select(func.count(Project.project_id)).where(Project.status != "COMPLETE")) or 0
+    )
     completed = (
         db.scalar(select(func.count(Project.project_id)).where(Project.status == "COMPLETE")) or 0
     )
