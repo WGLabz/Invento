@@ -1,12 +1,12 @@
 :root {
-  --bg-canvas: #fafafa;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --border-hairline: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --ink-primary: #09090b;
-  --ink-secondary: #52525b;
-  --ink-muted: #71717a;
+  --bg-canvas: rgb(var(--v-theme-background));
+  --bg-surface: rgb(var(--v-theme-surface));
+  --bg-subtle: rgb(var(--v-theme-surfaceVariant));
+  --border-hairline: rgb(var(--v-theme-borderLight));
+  --border-strong: rgb(var(--v-theme-borderDefault));
+  --ink-primary: rgb(var(--v-theme-textPrimary));
+  --ink-secondary: rgb(var(--v-theme-textSecondary));
+  --ink-muted: rgb(var(--v-theme-textTertiary));
   --radius-sm: 4px;
   --radius-md: 6px;
 }
@@ -49,13 +49,20 @@ body,
 }
 
 /* Consistent page headings across all views */
-.v-main h1,
+.v-application .v-main h1,
+.v-application .v-main h1.text-h4,
+.v-application .v-main h1.text-h3,
 .page-title {
   font-size: 22px !important;
   font-weight: 700 !important;
   letter-spacing: -0.025em !important;
   line-height: 1.25 !important;
   color: var(--ink-primary) !important;
+}
+
+.v-application .v-btn {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
 }
 
 .page-subtitle {
@@ -70,7 +77,8 @@ body,
 }
 
 /* Flat hairline-bordered cards globally */
-.v-card {
+.v-application .v-card,
+.v-card[class*="elevation-"] {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline) !important;
   border-radius: var(--radius-md) !important;
@@ -125,6 +133,12 @@ body,
   letter-spacing: 0;
 }
 
+/* Accessible keyboard focus rings */
+:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
 /* Crisp subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -136,10 +150,10 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: var(--border-strong);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: var(--ink-muted);
 }

@@ -36,6 +36,44 @@ export const lightTheme = {
   },
 }
 
+export const darkTheme = {
+  dark: true,
+  colors: {
+    primary: '#FAFAFA',
+    primaryLight: '#FFFFFF',
+    primaryDark: '#D4D4D8',
+    secondary: '#A1A1AA',
+    secondaryLight: '#D4D4D8',
+    secondaryDark: '#71717A',
+    success: '#E4E4E7',
+    successLight: '#FAFAFA',
+    successDark: '#A1A1AA',
+    warning: '#A1A1AA',
+    warningLight: '#D4D4D8',
+    warningDark: '#71717A',
+    error: '#E4E4E7',
+    errorLight: '#FAFAFA',
+    errorDark: '#A1A1AA',
+    info: '#A1A1AA',
+    infoLight: '#D4D4D8',
+    infoDark: '#71717A',
+    background: '#09090B',
+    surface: '#111113',
+    surfaceVariant: '#18181B',
+    textPrimary: '#FAFAFA',
+    textSecondary: '#A1A1AA',
+    textTertiary: '#71717A',
+    textInverse: '#09090B',
+    borderLight: '#27272A',
+    borderDefault: '#3F3F46',
+    borderDark: '#52525B',
+    overlay: 'rgba(250, 250, 250, 0.04)',
+    hoverOverlay: 'rgba(250, 250, 250, 0.08)',
+    divider: '#27272A',
+    disabled: '#3F3F46',
+  },
+}
+
 export const vuetifyDefaults = {
   global: {
     ripple: false,
@@ -83,6 +121,7 @@ const themeConfig = {
     defaultTheme: 'light',
     themes: {
       light: lightTheme,
+      dark: darkTheme,
     },
     variables: {
       'font-size-root': '14px',
