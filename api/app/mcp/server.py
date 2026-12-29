@@ -6,6 +6,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
+from app.core.exceptions import UnauthorizedError
+from app.routers.auth import request_authenticated
 from app.schemas.box import BoxCreate, BoxUpdate
 from app.schemas.category import CategoryCreate, CategoryUpdate
 from app.schemas.component import ComponentCreate, ComponentUpdate, GeneralUsageCreate
@@ -64,6 +66,11 @@ def _parse_date(value: str | None) -> date | None:
 
 def _drop_none(fields: dict) -> dict:
     return {k: v for k, v in fields.items() if v is not None}
+
+
+def _require_write_auth() -> None:
+    if get_settings().auth_enabled and not request_authenticated.get():
+        raise UnauthorizedError("Authentication required for write MCP tools")
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +303,7 @@ def create_component(
     description: str = "",
 ) -> dict:
     """Create a new electronic component in inventory."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = ComponentCreate(
             name=name,
@@ -315,6 +323,7 @@ def update_component(
     description: str | None = None,
 ) -> dict:
     """Update an existing component's metadata or storage box location."""
+    _require_write_auth()
     fields = _drop_none(
         {
             "name": name,
@@ -337,6 +346,7 @@ def restock_component(
     vendor_id: int | None = None,
 ) -> dict:
     """Quickly add stock to a component by recording a delivered order line."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = OrderCreate(
             vendor_id=vendor_id,
@@ -367,6 +377,7 @@ def create_order(
     "unit_cost": float (optional), "url": str (optional)}.
     Dates use YYYY-MM-DD format.
     """
+    _require_write_auth()
     parsed_parts = [
         OrderPartCreate(
             component_id=p["component_id"],
@@ -395,6 +406,7 @@ def update_order(
     vendor_id: int | None = None,
 ) -> dict:
     """Update an order's status (e.g. Pending -> Delivered), delivery_date, or vendor."""
+    _require_write_auth()
     fields = _drop_none(
         {
             "status": status,
@@ -411,6 +423,7 @@ def update_order(
 @mcp.tool()
 def consume_for_project(project_id: int, component_id: int, quantity: int) -> dict:
     """Consume component quantity for a specific project."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = ProjectComponentAdd(component_id=component_id, quantity_used=quantity)
         return project_service.add_project_component(db, project_id, payload).model_dump(
@@ -421,6 +434,7 @@ def consume_for_project(project_id: int, component_id: int, quantity: int) -> di
 @mcp.tool()
 def log_general_usage(component_id: int, quantity: int, purpose: str = "") -> dict:
     """Log non-project component consumption (general lab usage)."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = GeneralUsageCreate(quantity_used=quantity, purpose=purpose or None)
         return component_service.add_general_usage(db, component_id, payload).model_dump(
@@ -435,6 +449,7 @@ def create_box(
     box_size: str | None = None,
 ) -> dict:
     """Create a new storage box / container."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = BoxCreate(box_label=box_label, box_code=box_code, box_size=box_size)
         return box_service.create_box(db, payload).model_dump(mode="json")
@@ -448,6 +463,7 @@ def update_box(
     box_size: str | None = None,
 ) -> dict:
     """Update an existing storage box's label, code, or size."""
+    _require_write_auth()
     fields = _drop_none(
         {"box_label": box_label, "box_code": box_code, "box_size": box_size}
     )
@@ -458,6 +474,7 @@ def update_box(
 @mcp.tool()
 def create_category(category_name: str) -> dict:
     """Create a new component category."""
+    _require_write_auth()
     with SessionLocal() as db:
         return category_service.create_category(
             db, CategoryCreate(category_name=category_name)
@@ -467,6 +484,7 @@ def create_category(category_name: str) -> dict:
 @mcp.tool()
 def update_category(category_id: int, category_name: str) -> dict:
     """Rename an existing component category."""
+    _require_write_auth()
     with SessionLocal() as db:
         return category_service.update_category(
             db, category_id, CategoryUpdate(category_name=category_name)
@@ -481,6 +499,7 @@ def create_vendor(
     phone_number: str | None = None,
 ) -> dict:
     """Create a new vendor / supplier."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = VendorCreate(
             vendor_name=vendor_name,
@@ -500,6 +519,7 @@ def update_vendor(
     phone_number: str | None = None,
 ) -> dict:
     """Update an existing vendor's contact details."""
+    _require_write_auth()
     fields = _drop_none(
         {
             "vendor_name": vendor_name,
@@ -523,6 +543,7 @@ def create_project(
     git_repository: str | None = None,
 ) -> dict:
     """Create a new lab project."""
+    _require_write_auth()
     with SessionLocal() as db:
         payload = ProjectCreate(
             project_name=project_name,
@@ -546,6 +567,7 @@ def update_project(
     git_repository: str | None = None,
 ) -> dict:
     """Update a project's metadata, status, or dates (YYYY-MM-DD)."""
+    _require_write_auth()
     fields = _drop_none(
         {
             "project_name": project_name,
@@ -571,6 +593,7 @@ def update_project(
 @mcp.tool()
 def delete_component(component_id: int) -> dict:
     """Delete a component (fails if referenced by orders, projects, or usage)."""
+    _require_write_auth()
     with SessionLocal() as db:
         component_service.delete_component(db, component_id)
         return {"deleted": True, "component_id": component_id}
@@ -579,6 +602,7 @@ def delete_component(component_id: int) -> dict:
 @mcp.tool()
 def remove_project_component(project_id: int, component_id: int) -> dict:
     """Remove a component consumption entry from a project."""
+    _require_write_auth()
     with SessionLocal() as db:
         project_service.delete_project_component(db, project_id, component_id)
         return {"deleted": True, "project_id": project_id, "component_id": component_id}
@@ -587,6 +611,7 @@ def remove_project_component(project_id: int, component_id: int) -> dict:
 @mcp.tool()
 def delete_general_usage(component_id: int, usage_id: int) -> dict:
     """Delete a general (non-project) usage log entry."""
+    _require_write_auth()
     with SessionLocal() as db:
         component_service.delete_general_usage(db, component_id, usage_id)
         return {"deleted": True, "component_id": component_id, "usage_id": usage_id}
@@ -595,6 +620,7 @@ def delete_general_usage(component_id: int, usage_id: int) -> dict:
 @mcp.tool()
 def delete_order(order_id: int) -> dict:
     """Delete a purchase order and its line items."""
+    _require_write_auth()
     with SessionLocal() as db:
         order_service.delete_order(db, order_id)
         return {"deleted": True, "order_id": order_id}
@@ -603,6 +629,7 @@ def delete_order(order_id: int) -> dict:
 @mcp.tool()
 def delete_project(project_id: int) -> dict:
     """Delete a project."""
+    _require_write_auth()
     with SessionLocal() as db:
         project_service.delete_project(db, project_id)
         return {"deleted": True, "project_id": project_id}
@@ -611,6 +638,7 @@ def delete_project(project_id: int) -> dict:
 @mcp.tool()
 def delete_box(box_id: int) -> dict:
     """Delete a storage box (fails if it still has assigned components)."""
+    _require_write_auth()
     with SessionLocal() as db:
         box_service.delete_box(db, box_id)
         return {"deleted": True, "box_id": box_id}
@@ -619,6 +647,7 @@ def delete_box(box_id: int) -> dict:
 @mcp.tool()
 def delete_category(category_id: int) -> dict:
     """Delete a category (fails if it still has assigned components)."""
+    _require_write_auth()
     with SessionLocal() as db:
         category_service.delete_category(db, category_id)
         return {"deleted": True, "category_id": category_id}
@@ -627,6 +656,7 @@ def delete_category(category_id: int) -> dict:
 @mcp.tool()
 def delete_vendor(vendor_id: int) -> dict:
     """Delete a vendor (fails if it has existing orders)."""
+    _require_write_auth()
     with SessionLocal() as db:
         vendor_service.delete_vendor(db, vendor_id)
         return {"deleted": True, "vendor_id": vendor_id}

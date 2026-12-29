@@ -1,7 +1,11 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+APP_VERSION = "0.2.3"
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
@@ -22,11 +26,19 @@ class Settings(BaseSettings):
     db_pool_recycle: int = 1800
     db_connect_timeout: int = 10
     db_statement_timeout_ms: int = 30000
-    data_dir: Path = Path("../data")
+    data_dir: Path = _REPO_ROOT / "data"
+
+    @field_validator("data_dir", mode="after")
+    @classmethod
+    def _resolve_relative_data_dir(cls, value: Path) -> Path:
+        if value.is_absolute():
+            return value
+        return (_REPO_ROOT / value).resolve()
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     mcp_enabled: bool = True
     mcp_allowed_hosts: str = ""
     auto_migrate: bool = True
+    auth_require_read: bool = False
     invento_api_key: str = ""
     invento_username: str = ""
     invento_password: str = ""

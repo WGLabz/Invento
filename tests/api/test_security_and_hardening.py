@@ -1,4 +1,5 @@
 import base64
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -83,6 +84,7 @@ def test_escape_like_neutralizes_wildcards() -> None:
 
 def test_api_key_enforced_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INVENTO_API_KEY", "super-secret-key")
+    monkeypatch.setenv("AUTH_REQUIRE_READ", "true")
     get_settings.cache_clear()
     try:
         secured_app = create_app()
@@ -103,11 +105,59 @@ def test_api_key_enforced_when_configured(monkeypatch: pytest.MonkeyPatch) -> No
         get_settings.cache_clear()
 
 
+def test_read_open_write_guarded_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INVENTO_API_KEY", "super-secret-key")
+    monkeypatch.setenv("AUTH_REQUIRE_READ", "false")
+    get_settings.cache_clear()
+    try:
+        app_ro = create_app()
+        app_ro.dependency_overrides[get_db] = lambda: (yield _StubSession())
+        client = TestClient(app_ro)
+
+        # Read allowed without credentials
+        assert client.get("/api/v1/components").status_code == 200
+        # Write blocked without credentials
+        assert client.post("/api/v1/components", json={"name": "Resistor"}).status_code == 401
+        # Auth status exposes auth_require_read and live version
+        st = client.get("/api/v1/auth/status").json()
+        assert st["auth_require_read"] is False
+        assert st["version"] == "0.2.3"
+    finally:
+        get_settings.cache_clear()
+
+
+def test_mcp_write_tool_guarded_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.exceptions import UnauthorizedError
+    from app.mcp import server as mcp_server
+    from app.routers.auth import request_authenticated
+
+    monkeypatch.setenv("INVENTO_API_KEY", "super-secret-key")
+    get_settings.cache_clear()
+    try:
+        # Default contextvar value is False -> write tool denied
+        with pytest.raises(UnauthorizedError):
+            mcp_server.create_category("Capacitors")
+
+        token = request_authenticated.set(False)
+        try:
+            with pytest.raises(UnauthorizedError):
+                mcp_server.delete_component(1)
+        finally:
+            request_authenticated.reset(token)
+
+        # Read tool ping stays open
+        assert mcp_server.ping() == "pong"
+    finally:
+        get_settings.cache_clear()
+
+
 def test_env_password_login_cookie_and_logout(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INVENTO_USERNAME", "admin")
     monkeypatch.setenv("INVENTO_PASSWORD", "lab-pass-123")
     monkeypatch.setenv("INVENTO_AUTH_SECRET", "test-secret-key")
-    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DEBUG", "false")
+    monkeypatch.setenv("AUTH_REQUIRE_READ", "true")
     get_settings.cache_clear()
     try:
         secured_app = create_app()
@@ -131,12 +181,24 @@ def test_env_password_login_cookie_and_logout(monkeypatch: pytest.MonkeyPatch) -
             == 401
         )
 
-        # Valid login sets HttpOnly cookie and grants access
+        # Valid HTTP login sets HttpOnly cookie WITHOUT Secure flag (works on LAN HTTP)
         login_res = client.post(
             "/api/v1/auth/login", json={"username": "admin", "password": "lab-pass-123"}
         )
         assert login_res.status_code == 200
+        set_cookie = login_res.headers.get("set-cookie", "").lower()
+        assert "httponly" in set_cookie
+        assert "; secure" not in set_cookie
         assert client.get("/api/v1/components").status_code == 200
+
+        # HTTPS via proxy sets Secure flag (handles comma-separated X-Forwarded-Proto)
+        https_res = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": "lab-pass-123"},
+            headers={"X-Forwarded-Proto": "https,http"},
+        )
+        assert https_res.status_code == 200
+        assert "secure" in https_res.headers.get("set-cookie", "").lower()
 
         # Logout clears cookie
         assert client.post("/api/v1/auth/logout").status_code == 200

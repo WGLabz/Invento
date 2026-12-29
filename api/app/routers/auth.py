@@ -3,17 +3,21 @@ import hashlib
 import hmac
 import json
 import time
+from contextvars import ContextVar
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
-from app.core.config import get_settings
+from app.core.config import APP_VERSION, get_settings
 from app.core.exceptions import UnauthorizedError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 SESSION_COOKIE = "invento_session"
 SESSION_TTL_SECONDS = 7 * 24 * 3600
+
+# Fail-closed context flag propagated into MCP tool handlers per request.
+request_authenticated: ContextVar[bool] = ContextVar("request_authenticated", default=False)
 
 
 class LoginRequest(BaseModel):
@@ -80,7 +84,9 @@ def is_request_authenticated(request: Request) -> bool:
 def auth_status(request: Request) -> dict[str, object]:
     settings = get_settings()
     return {
+        "version": APP_VERSION,
         "auth_enabled": settings.auth_enabled,
+        "auth_require_read": settings.auth_require_read,
         "password_auth_enabled": settings.password_auth_enabled,
         "authenticated": is_request_authenticated(request),
         "username": verify_session_token(request.cookies.get(SESSION_COOKIE))
@@ -89,8 +95,15 @@ def auth_status(request: Request) -> dict[str, object]:
     }
 
 
+def _is_https_request(request: Request) -> bool:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "")
+    if forwarded_proto:
+        return forwarded_proto.split(",")[0].strip().lower() == "https"
+    return request.url.scheme.lower() == "https"
+
+
 @router.post("/login")
-def login(payload: LoginRequest, response: Response) -> dict[str, object]:
+def login(payload: LoginRequest, request: Request, response: Response) -> dict[str, object]:
     settings = get_settings()
     if not settings.password_auth_enabled:
         raise UnauthorizedError("Password authentication is not configured")
@@ -104,7 +117,7 @@ def login(payload: LoginRequest, response: Response) -> dict[str, object]:
         value=token,
         httponly=True,
         samesite="lax",
-        secure=settings.app_env.lower() == "production" and not settings.debug,
+        secure=_is_https_request(request),
         max_age=SESSION_TTL_SECONDS,
         path="/",
     )

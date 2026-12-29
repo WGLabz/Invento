@@ -13,10 +13,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core.config import get_settings
+from app.core.config import APP_VERSION, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.routers import api_router
-from app.routers.auth import is_request_authenticated
+from app.routers.auth import is_request_authenticated, request_authenticated
 
 logger = logging.getLogger("invento.access")
 
@@ -54,7 +54,8 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        settings.uploads_dir.mkdir(parents=True, exist_ok=True)
+        for sub in ("components", "vendors"):
+            (settings.uploads_dir / sub).mkdir(parents=True, exist_ok=True)
         settings.backups_dir.mkdir(parents=True, exist_ok=True)
         if settings.auto_migrate and settings.app_env.lower() != "test":
             from app.core.migrations import run_startup_migrations
@@ -70,7 +71,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.3",
+        version=APP_VERSION,
         debug=settings.debug,
         lifespan=lifespan,
     )
@@ -101,29 +102,45 @@ def create_app() -> FastAPI:
                 )
             bucket.append(now)
 
-        if (
-            settings.auth_enabled
-            and request.method != "OPTIONS"
-            and path not in PUBLIC_PATHS
-            and (
+        is_authed = (not settings.auth_enabled) or is_request_authenticated(request)
+        token = request_authenticated.set(is_authed)
+        try:
+            is_protected_prefix = (
                 path.startswith("/api/")
                 or path.startswith("/mcp")
                 or path.startswith("/uploads/")
             )
-            and not is_request_authenticated(request)
-        ):
-            return JSONResponse(
-                status_code=401,
-                content={"detail": "Authentication required", "request_id": request_id},
-                headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
+            is_read_method = request.method in {"GET", "HEAD", "OPTIONS"}
+            # MCP uses POST JSON-RPC for both reads and writes; write tools check
+            # request_authenticated internally when auth_require_read is False.
+            allow_unauthed = (
+                request.method == "OPTIONS"
+                or path in PUBLIC_PATHS
+                or (
+                    not settings.auth_require_read
+                    and (is_read_method or path.startswith("/mcp"))
+                )
             )
+            if (
+                settings.auth_enabled
+                and is_protected_prefix
+                and not allow_unauthed
+                and not is_authed
+            ):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required", "request_id": request_id},
+                    headers={"X-Request-ID": request_id, "WWW-Authenticate": "Bearer"},
+                )
 
-        if mcp_app is not None and path == "/mcp":
-            # Avoid Starlette Mount's 307 redirect leaking backend host behind proxies.
-            request.scope["path"] = "/mcp/"
-            request.scope["raw_path"] = b"/mcp/"
+            if mcp_app is not None and path == "/mcp":
+                # Avoid Starlette Mount's 307 redirect leaking backend host behind proxies.
+                request.scope["path"] = "/mcp/"
+                request.scope["raw_path"] = b"/mcp/"
 
-        response = await call_next(request)
+            response = await call_next(request)
+        finally:
+            request_authenticated.reset(token)
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
         response.headers["X-Request-ID"] = request_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
