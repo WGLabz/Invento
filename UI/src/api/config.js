@@ -54,6 +54,11 @@ apiClient.interceptors.response.use(
     // Handle common errors
     if (error.response) {
       switch (error.response.status) {
+        case 401:
+          if (typeof window !== 'undefined' && !error.config?.url?.includes('/auth/')) {
+            window.dispatchEvent(new CustomEvent('invento:auth-required'))
+          }
+          break
         case 404:
           console.error('Resource not found')
           break

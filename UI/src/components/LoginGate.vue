@@ -8,14 +8,16 @@
         </div>
         <h1 class="login-title mb-1">Sign in</h1>
         <p class="text-caption text-medium-emphasis mb-4">
-          Enter the credentials configured in your environment.
+          {{ passwordAuthEnabled
+            ? 'Enter the credentials configured in your environment.'
+            : 'Enter your INVENTO_API_KEY to continue.' }}
         </p>
 
         <v-alert v-if="errMsg" type="error" variant="tonal" density="compact" class="mb-3">
           {{ errMsg }}
         </v-alert>
 
-        <v-form @submit.prevent="submit">
+        <v-form v-if="passwordAuthEnabled" @submit.prevent="submit">
           <v-text-field
             v-model="username"
             label="Username"
@@ -36,6 +38,20 @@
             Sign in
           </v-btn>
         </v-form>
+
+        <v-form v-else @submit.prevent="submitApiKey">
+          <v-text-field
+            v-model="apiKey"
+            label="API Key"
+            type="password"
+            autofocus
+            class="mb-4"
+            hide-details
+          />
+          <v-btn type="submit" color="primary" block :loading="loading">
+            Continue
+          </v-btn>
+        </v-form>
       </v-card>
     </div>
   </v-app>
@@ -46,10 +62,14 @@ import { ref } from 'vue'
 import apiClient from '@/api/config'
 import InventoLogo from '@/components/ui/InventoLogo.vue'
 
+defineProps({
+  passwordAuthEnabled: { type: Boolean, default: true },
+})
 const emit = defineEmits(['authenticated'])
 
 const username = ref('')
 const password = ref('')
+const apiKey = ref('')
 const loading = ref(false)
 const errMsg = ref('')
 
@@ -64,6 +84,31 @@ const submit = async () => {
     emit('authenticated', res?.username || username.value)
   } catch (err) {
     errMsg.value = err?.response?.data?.detail || 'Invalid username or password'
+  } finally {
+    loading.value = false
+  }
+}
+
+const submitApiKey = async () => {
+  errMsg.value = ''
+  const trimmed = apiKey.value.trim()
+  if (!trimmed) {
+    errMsg.value = 'API key is required'
+    return
+  }
+  loading.value = true
+  try {
+    localStorage.setItem('invento_api_key', trimmed)
+    const status = await apiClient.get('/auth/status')
+    if (!status?.authenticated) {
+      localStorage.removeItem('invento_api_key')
+      errMsg.value = 'Invalid API key'
+      return
+    }
+    emit('authenticated', 'api-key')
+  } catch (err) {
+    localStorage.removeItem('invento_api_key')
+    errMsg.value = err?.response?.data?.detail || 'Failed to verify API key'
   } finally {
     loading.value = false
   }

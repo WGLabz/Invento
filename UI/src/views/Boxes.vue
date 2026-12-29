@@ -84,11 +84,10 @@
               <div class="d-flex align-start justify-space-between ga-3 mb-3">
                 <div class="qr-thumb flex-shrink-0">
                   <img
-                    v-if="box.qr_url && !failedQr.has(box.box_id)"
-                    :src="box.qr_url"
+                    v-if="qrCache[box.box_id]"
+                    :src="qrCache[box.box_id]"
                     :alt="box.box_code || box.box_label"
                     class="qr-img"
-                    @error="failedQr.add(box.box_id)"
                   />
                   <v-icon v-else size="24" color="#a1a1aa">mdi-qrcode</v-icon>
                 </div>
@@ -171,7 +170,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import QRCode from 'qrcode'
 import { useBoxStore } from '@/stores/boxStore'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import KpiCard from '@/components/ui/KpiCard.vue'
@@ -181,14 +181,31 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import BoxFormDialog from '@/components/dialogs/BoxFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 const boxStore = useBoxStore()
+const settingsStore = useSettingsStore()
 
 const page = ref(1)
-const itemsPerPage = 16
+const itemsPerPage = computed(() => settingsStore.itemsPerPage || 16)
 const searchQuery = ref('')
 const viewMode = ref('grid')
-const failedQr = reactive(new Set())
+const qrCache = ref({})
+
+const ensureQrCodes = async () => {
+  for (const box of boxes.value) {
+    const id = box.box_id
+    if (!id || qrCache.value[id]) continue
+    try {
+      qrCache.value[id] = await QRCode.toDataURL(
+        JSON.stringify({ type: 'Container', id }),
+        { width: 120, margin: 1, color: { dark: '#000000', light: '#FFFFFF' } }
+      )
+    } catch {
+      // leave icon fallback
+    }
+  }
+}
 
 const formDialog = ref(false)
 const formMode = ref('add')
@@ -198,12 +215,13 @@ const showSnackbar = ref(false)
 const snackbarText = ref('')
 
 const boxes = computed(() => boxStore.boxes)
-const totalPages = computed(() => Math.max(1, Math.ceil((boxStore.totalItems || 0) / itemsPerPage)))
+watch(boxes, ensureQrCodes, { immediate: true })
+const totalPages = computed(() => Math.max(1, Math.ceil((boxStore.totalItems || 0) / itemsPerPage.value)))
 
 const loadBoxes = () =>
   boxStore.fetchBoxes({
     page: page.value,
-    page_size: itemsPerPage,
+    page_size: itemsPerPage.value,
     search: searchQuery.value || undefined,
   })
 

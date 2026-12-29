@@ -296,7 +296,7 @@
                   Version
                 </v-list-item-title>
                 <v-list-item-subtitle class="text-subtitle-1 font-weight-medium">
-                  0.2.0
+                  {{ appVersion }}
                 </v-list-item-subtitle>
               </v-list-item>
 
@@ -385,17 +385,28 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useTheme } from 'vuetify'
 import { useSettingsStore } from '@/stores/settingsStore'
+import apiClient from '@/api/config'
 
 const theme = useTheme()
 const settingsStore = useSettingsStore()
 
+const appVersion = ref('0.2.3')
 const showResetDialog = ref(false)
 const showSuccessSnackbar = ref(false)
 const successMessage = ref('')
 const apiKeyInput = ref(typeof localStorage !== 'undefined' ? (localStorage.getItem('invento_api_key') || '') : '')
+
+onMounted(async () => {
+  try {
+    const status = await apiClient.get('/auth/status')
+    if (status?.version) appVersion.value = status.version
+  } catch {
+    // Keep fallback version
+  }
+})
 
 const mcpEndpoint = computed(() => `${window.location.origin}/mcp`)
 const mcpConfigSnippet = computed(() =>

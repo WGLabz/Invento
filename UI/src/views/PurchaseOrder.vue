@@ -431,12 +431,12 @@ const openComponentDialog = (index) => {
 const handleVendorSuccess = async ({ data }) => {
   try {
     await vendorStore.createVendor({
-      vendorname: data.vendor_name,
-      contactemail: data.contact_email,
-      phonenumber: data.contact_phone,
-      vendoriconname: data.vendor_icon_name,
-      vendoricontype: data.vendor_icon_type,
-      vendoriconcontent: data.vendor_icon_content,
+      vendor_name: data.vendor_name,
+      contact_email: data.contact_email,
+      phone_number: data.phone_number ?? data.contact_phone,
+      vendor_icon_name: data.vendor_icon_name,
+      vendor_icon_type: data.vendor_icon_type,
+      vendor_icon_content_base64: data.vendor_icon_content,
       website: data.website
     })
     await fetchData()

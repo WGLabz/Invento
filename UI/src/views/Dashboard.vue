@@ -164,11 +164,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dashboardService from '@/api/services/dashboardService'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 const router = useRouter()
+const settingsStore = useSettingsStore()
 
 const loading = ref(true)
 const showError = ref(false)
@@ -242,7 +244,9 @@ const secondaryKpis = computed(() => [
   { label: 'Published videos', value: formatNumber(dashboardStats.value.published_videos), to: '/projects' },
 ])
 
-onMounted(async () => {
+let refreshTimer = null
+
+const loadDashboard = async () => {
   try {
     const [statsRes, catsRes, actsRes] = await Promise.all([
       dashboardService.getStats(),
@@ -258,6 +262,34 @@ onMounted(async () => {
     showError.value = true
   } finally {
     loading.value = false
+  }
+}
+
+const syncRefreshTimer = () => {
+  if (refreshTimer) {
+    clearInterval(refreshTimer)
+    refreshTimer = null
+  }
+  if (settingsStore.autoRefresh) {
+    const ms = Math.max(Number(settingsStore.refreshInterval) || 30, 10) * 1000
+    refreshTimer = setInterval(loadDashboard, ms)
+  }
+}
+
+watch(
+  () => [settingsStore.autoRefresh, settingsStore.refreshInterval],
+  syncRefreshTimer
+)
+
+onMounted(async () => {
+  await loadDashboard()
+  syncRefreshTimer()
+})
+
+onBeforeUnmount(() => {
+  if (refreshTimer) {
+    clearInterval(refreshTimer)
+    refreshTimer = null
   }
 })
 </script>

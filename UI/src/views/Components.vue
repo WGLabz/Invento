@@ -300,8 +300,11 @@ const consumeTargets = computed(() => [
   })),
 ])
 
+import { useSettingsStore } from '@/stores/settingsStore'
+
 const page = ref(1)
-const itemsPerPage = 25
+const settingsStore = useSettingsStore()
+const itemsPerPage = computed(() => settingsStore.itemsPerPage || 25)
 const searchQuery = ref('')
 const failedImgs = reactive(new Set())
 
@@ -335,7 +338,7 @@ const runUndo = async () => {
 
 const stocks = computed(() => stockStore.stocks)
 const stockGist = computed(() => stockStore.stockGist || { total_items: 0, in_stock: 0, low_stock: 0, no_stock: 0 })
-const totalPages = computed(() => Math.max(1, Math.ceil((stockStore.totalItems || 0) / itemsPerPage)))
+const totalPages = computed(() => Math.max(1, Math.ceil((stockStore.totalItems || 0) / itemsPerPage.value)))
 
 const stockBadge = (stock) => {
   const qty = Number(stock || 0)
@@ -367,7 +370,7 @@ const loadStocks = (force = true) =>
   stockStore.fetchStocks(
     {
       page: page.value,
-      itemsPerPage,
+      itemsPerPage: itemsPerPage.value,
       search: searchQuery.value || '',
     },
     force

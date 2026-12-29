@@ -103,6 +103,17 @@
               />
             </template>
           </v-tooltip>
+          <v-tooltip v-if="showLogin" text="Sign in" location="end" :disabled="mobile || !rail">
+            <template #activator="{ props: liProps }">
+              <v-list-item
+                v-bind="liProps"
+                prepend-icon="mdi-login"
+                title="Sign in"
+                class="nav-item mb-1"
+                @click="$emit('login')"
+              />
+            </template>
+          </v-tooltip>
           <v-tooltip v-if="showLogout" text="Sign out" location="end" :disabled="mobile || !rail">
             <template #activator="{ props: loProps }">
               <v-list-item
@@ -178,8 +189,9 @@ import { useNotification } from '@/composables/useNotification'
 
 defineProps({
   showLogout: { type: Boolean, default: false },
+  showLogin: { type: Boolean, default: false },
 })
-defineEmits(['logout'])
+defineEmits(['logout', 'login'])
 
 const { smAndDown: mobile } = useDisplay()
 const categoryStore = useCategoryStore()

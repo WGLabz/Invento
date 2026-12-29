@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { useSettingsStore } from './settingsStore'
 
 export const useNotificationStore = defineStore('notification', () => {
   // State
@@ -16,6 +17,10 @@ export const useNotificationStore = defineStore('notification', () => {
     timeout: notifTimeout = 3000,
     position: notifPosition = 'top right'
   }) => {
+    const settings = useSettingsStore()
+    if (!settings.showNotifications && notifType !== 'error') {
+      return
+    }
     message.value = msg
     type.value = notifType
     timeout.value = notifTimeout

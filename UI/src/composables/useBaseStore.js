@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 /**
  * Generic base store composable for CRUD operations
@@ -8,7 +9,7 @@ import { ref, computed } from 'vue'
  */
 export function useBaseStore(storeName, apiService, options = {}) {
   const {
-    cacheTimeout = 5 * 60 * 1000,
+    cacheTimeout: defaultCacheTimeout = 5 * 60 * 1000,
     defaultItemsPerPage = 10,
     itemName = 'item',
     pluralItemName = 'items'
@@ -26,7 +27,9 @@ export function useBaseStore(storeName, apiService, options = {}) {
 
   const isCacheValid = computed(() => {
     if (!lastFetched.value) return false
-    return Date.now() - lastFetched.value < cacheTimeout
+    const settings = useSettingsStore()
+    const timeoutMs = (settings.cacheTimeout ? settings.cacheTimeout * 60 * 1000 : defaultCacheTimeout)
+    return Date.now() - lastFetched.value < timeoutMs
   })
 
   const getItemId = (item) => item?.component_id ?? item?.id

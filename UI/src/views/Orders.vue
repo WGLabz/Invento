@@ -57,7 +57,7 @@
 
     <DataToolbar
       v-model="searchQuery"
-      placeholder="Filter orders by status..."
+      placeholder="Search by vendor or order #..."
       @search="onSearch"
     >
       <template #filters>
@@ -211,11 +211,13 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { exportToCsv } from '@/utils/exportCsv'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 const orderStore = useOrderStore()
+const settingsStore = useSettingsStore()
 
 const page = ref(1)
-const itemsPerPage = 15
+const itemsPerPage = computed(() => settingsStore.itemsPerPage || 15)
 const searchQuery = ref('')
 const statusFilter = ref(null)
 
@@ -227,7 +229,7 @@ const showSnackbar = ref(false)
 const snackbarText = ref('')
 
 const orders = computed(() => orderStore.orders)
-const totalPages = computed(() => Math.max(1, Math.ceil((orderStore.totalItems || 0) / itemsPerPage)))
+const totalPages = computed(() => Math.max(1, Math.ceil((orderStore.totalItems || 0) / itemsPerPage.value)))
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'
@@ -249,7 +251,8 @@ const loadOrders = async () => {
   await Promise.all([
     orderStore.fetchOrders({
       page: page.value,
-      page_size: itemsPerPage,
+      page_size: itemsPerPage.value,
+      search: searchQuery.value || undefined,
       status: statusFilter.value || undefined,
     }),
     orderStore.fetchOrdersMeta(),

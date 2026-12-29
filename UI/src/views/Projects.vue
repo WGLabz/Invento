@@ -170,12 +170,14 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import ProjectFormDialog from '@/components/dialogs/ProjectFormDialog.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 const router = useRouter()
 const projectStore = useProjectStore()
+const settingsStore = useSettingsStore()
 
 const page = ref(1)
-const itemsPerPage = 16
+const itemsPerPage = computed(() => settingsStore.itemsPerPage || 16)
 const searchQuery = ref('')
 const viewMode = ref('grid')
 
@@ -186,7 +188,7 @@ const showSnackbar = ref(false)
 const snackbarText = ref('')
 
 const projects = computed(() => projectStore.projects)
-const totalPages = computed(() => Math.max(1, Math.ceil((projectStore.totalItems || 0) / itemsPerPage)))
+const totalPages = computed(() => Math.max(1, Math.ceil((projectStore.totalItems || 0) / itemsPerPage.value)))
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not set'
@@ -199,7 +201,7 @@ const stripHtml = (raw) => {
 const loadProjects = () =>
   projectStore.fetchProjects({
     page: page.value,
-    page_size: itemsPerPage,
+    page_size: itemsPerPage.value,
     search: searchQuery.value || undefined,
   })
 

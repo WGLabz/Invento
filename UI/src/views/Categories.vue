@@ -130,11 +130,13 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import CategoryFormDialog from '@/components/dialogs/CategoryFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 const categoryStore = useCategoryStore()
+const settingsStore = useSettingsStore()
 
 const page = ref(1)
-const itemsPerPage = 15
+const itemsPerPage = computed(() => settingsStore.itemsPerPage || 15)
 const searchQuery = ref('')
 
 const formDialog = ref(false)
@@ -145,12 +147,12 @@ const showSnackbar = ref(false)
 const snackbarText = ref('')
 
 const categories = computed(() => categoryStore.categories)
-const totalPages = computed(() => Math.max(1, Math.ceil((categoryStore.totalItems || 0) / itemsPerPage)))
+const totalPages = computed(() => Math.max(1, Math.ceil((categoryStore.totalItems || 0) / itemsPerPage.value)))
 
 const loadCategories = () =>
   categoryStore.fetchCategories({
     page: page.value,
-    page_size: itemsPerPage,
+    page_size: itemsPerPage.value,
     search: searchQuery.value || undefined,
   })
 

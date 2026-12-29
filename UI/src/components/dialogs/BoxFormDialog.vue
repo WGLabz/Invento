@@ -274,12 +274,6 @@ const handleSubmit = async () => {
   try {
     const boxData = { ...formData.value }
 
-    if (!isEdit.value && qrCodeDataUrl.value) {
-      boxData.box_qr_content = qrCodeDataUrl.value.split(',')[1]
-      boxData.box_qr_file_type = 'png'
-      boxData.box_qr_filename = 'QRCode'
-    }
-
     let saved = null
     if (isEdit.value) {
       // Update existing box
