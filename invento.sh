@@ -64,6 +64,52 @@ start_docker() {
   docker compose -f "$ROOT_DIR/docker/docker-compose.yml" up --build
 }
 
+backup_data() {
+  ensure_env
+  command -v pg_dump >/dev/null 2>&1 || { echo "Error: pg_dump is not installed."; exit 1; }
+  # shellcheck disable=SC1091
+  set -a; source "$ROOT_DIR/.env"; set +a
+  local db_url="${DATABASE_URL:-}"
+  [[ -n "$db_url" ]] || { echo "Error: DATABASE_URL is not set in .env."; exit 1; }
+  db_url="${db_url/postgresql+psycopg:\/\//postgresql://}"
+
+  local stamp dest
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  dest="$ROOT_DIR/data/backups"
+  mkdir -p "$dest"
+
+  echo "Backing up database -> $dest/db_${stamp}.dump"
+  pg_dump -Fc "$db_url" -f "$dest/db_${stamp}.dump"
+  if [[ -d "$ROOT_DIR/data/uploads" ]]; then
+    echo "Backing up uploads  -> $dest/uploads_${stamp}.tar.gz"
+    tar -czf "$dest/uploads_${stamp}.tar.gz" -C "$ROOT_DIR/data" uploads
+  fi
+  echo "Backup complete."
+}
+
+restore_data() {
+  ensure_env
+  command -v pg_restore >/dev/null 2>&1 || { echo "Error: pg_restore is not installed."; exit 1; }
+  local dump_file="${1:-}"
+  [[ -f "$dump_file" ]] || { echo "Usage: ./invento.sh restore <path/to/db_*.dump> [path/to/uploads_*.tar.gz]"; exit 1; }
+  local uploads_tar="${2:-}"
+
+  # shellcheck disable=SC1091
+  set -a; source "$ROOT_DIR/.env"; set +a
+  local db_url="${DATABASE_URL:-}"
+  [[ -n "$db_url" ]] || { echo "Error: DATABASE_URL is not set in .env."; exit 1; }
+  db_url="${db_url/postgresql+psycopg:\/\//postgresql://}"
+
+  echo "Restoring database from $dump_file ..."
+  pg_restore --clean --if-exists --no-owner -d "$db_url" "$dump_file"
+  if [[ -n "$uploads_tar" ]]; then
+    [[ -f "$uploads_tar" ]] || { echo "Error: uploads archive not found: $uploads_tar"; exit 1; }
+    echo "Restoring uploads from $uploads_tar ..."
+    tar -xzf "$uploads_tar" -C "$ROOT_DIR/data"
+  fi
+  echo "Restore complete."
+}
+
 bump_version() {
   local current="$1" part="$2"
   local clean="${current#v}"
@@ -145,15 +191,17 @@ show_menu() {
   echo "=== Invento CLI ==="
   echo "  1) Start dev (API + UI)"
   echo "  2) Start Docker Compose stack"
-  echo "  3) Create & push release tag"
-  echo "  4) Exit"
-  read -r -p "Choose an option [1-4]: " opt
+  echo "  3) Backup DB + uploads"
+  echo "  4) Create & push release tag"
+  echo "  5) Exit"
+  read -r -p "Choose an option [1-5]: " opt
 
   case "$opt" in
     1) start_dev ;;
     2) start_docker ;;
-    3) release_tag ;;
-    4) exit 0 ;;
+    3) backup_data ;;
+    4) release_tag ;;
+    5) exit 0 ;;
     *) echo "Invalid option."; exit 1 ;;
   esac
 }
@@ -161,10 +209,12 @@ show_menu() {
 case "${1:-menu}" in
   dev)     start_dev ;;
   docker)  start_docker ;;
+  backup)  backup_data ;;
+  restore) shift; restore_data "$@" ;;
   release) release_tag ;;
   menu)    show_menu ;;
   *)
-    echo "Usage: ./invento.sh [dev|docker|release|menu]"
+    echo "Usage: ./invento.sh [dev|docker|backup|restore|release|menu]"
     exit 1
     ;;
 esac

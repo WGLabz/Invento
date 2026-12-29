@@ -30,17 +30,17 @@
 
 ## P0 — Security & Auth Hardening
 
-- [ ] **P0-1 · Authentication & authorization for REST API, `/mcp`, and `/uploads`**
+- [x] **P0-1 · Authentication & authorization for REST API, `/mcp`, and `/uploads`**
   - **Gap:** All `/api/v1/*`, `/mcp/*`, and `/uploads/*` endpoints are completely unauthenticated. Any reachable network client can read, mutate, or delete inventory, orders, and files.
   - **Fix:** Add configurable auth (API key header / bearer token + optional local session login for UI) protecting mutating routes, `/mcp`, and `/uploads`. Keep `/api/v1/health` public for probes.
   - **Files:** `api/app/main.py`, `api/app/core/config.py`, `api/app/routers/*`, `api/app/mcp/server.py`
 
-- [ ] **P0-2 · Lock down CORS configuration**
+- [x] **P0-2 · Lock down CORS configuration**
   - **Gap:** `api/app/main.py` sets `allow_credentials=True`, `allow_methods=["*"]`, and `allow_headers=["*"]`.
   - **Fix:** Restrict `allow_methods` and `allow_headers` explicitly; avoid wildcard defaults when credentials are enabled.
   - **Files:** `api/app/main.py`
 
-- [ ] **P0-3 · Harden image upload & serving (stored SVG XSS + DoS)**
+- [x] **P0-3 · Harden image upload & serving (stored SVG XSS + DoS)**
   - **Gap:**
     - `api/app/routers/images.py` serves `image/svg+xml` inline without `Content-Security-Policy` or `X-Content-Type-Options: nosniff` (stored XSS vector).
     - `_media_type()` blindly returns `f"image/{norm}"` for unknown extensions instead of an allowlist.
@@ -48,12 +48,12 @@
   - **Fix:** Allowlist raster MIME types (`jpeg`, `png`, `webp`, `gif`); serve SVGs as `Content-Disposition: attachment` or with `Content-Security-Policy: sandbox; default-src 'none'`; enforce `X-Content-Type-Options: nosniff`; enforce max decoded byte size (e.g., 5 MB).
   - **Files:** `api/app/routers/images.py`, `api/app/utils/files.py`
 
-- [ ] **P0-4 · Prevent CSV formula injection on export**
+- [x] **P0-4 · Prevent CSV formula injection on export**
   - **Gap:** `UI/src/utils/exportCsv.js` does not neutralize cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r`. Opening exported CSVs in Excel/Sheets can execute formulas.
   - **Fix:** Prefix dangerous leading characters with a single quote (`'`) or tab before RFC-4180 quoting. Add unit test.
   - **Files:** `UI/src/utils/exportCsv.js`
 
-- [ ] **P0-5 · Default `DEBUG=false` in `.env.example` & add global exception handler**
+- [x] **P0-5 · Default `DEBUG=false` in `.env.example` & add global exception handler**
   - **Gap:** `.env.example` ships `DEBUG=true`. `api/app/core/exceptions.py` only handles `AppError`; unhandled exceptions / SQLAlchemy `IntegrityError` return inconsistent responses or leak tracebacks when `debug=True`.
   - **Fix:** Set `DEBUG=false` in `.env.example`. Add handlers for `IntegrityError` (409/400 with clean message), `RequestValidationError`, and fallback `Exception` (500 with `request_id` only, never raw traceback).
   - **Files:** `.env.example`, `api/app/core/exceptions.py`
@@ -86,12 +86,12 @@
   - **Fix:** Use DB sequence or explicit transactional locking; add `PATCH`/`DELETE` for project components and order line items; enforce or explicitly document `total_cost` reconciliation rules.
   - **Files:** `api/app/services/box_service.py`, `project_service.py`, `component_service.py`, `order_service.py`
 
-- [ ] **P1-4 · Configure SQLAlchemy connection pooling & timeouts**
+- [x] **P1-4 · Configure SQLAlchemy connection pooling & timeouts**
   - **Gap:** `api/app/core/database.py` creates the engine with default pool settings and no `pool_size`, `max_overflow`, `pool_recycle`, `connect_args` connect timeout, or Postgres `statement_timeout`.
   - **Fix:** Expose pool settings in `config.py` and configure engine timeouts so hung DB queries cannot exhaust workers.
   - **Files:** `api/app/core/database.py`, `api/app/core/config.py`
 
-- [ ] **P1-5 · Escape SQL `ILIKE` wildcards in search filters**
+- [x] **P1-5 · Escape SQL `ILIKE` wildcards in search filters**
   - **Gap:** `search` inputs containing `%` or `_` are interpolated directly into `f"%{search}%"` without escaping across `component_service`, `box_service`, `category_service`, `vendor_service`, and `project_service`.
   - **Fix:** Add shared `escape_like(term)` helper with `escape="\\"` in `.ilike(...)`.
   - **Files:** `api/app/services/*`, `api/app/utils/`
@@ -100,17 +100,17 @@
 
 ## P1 — Observability, Operations & Infrastructure
 
-- [ ] **P1-6 · Structured logging, correlation IDs (`X-Request-ID`), and audit trail**
+- [x] **P1-6 · Structured logging, correlation IDs (`X-Request-ID`), and audit trail**
   - **Gap:** Zero structured logging, no request timing/access logs in FastAPI, no `X-Request-ID` propagation between UI → Nginx → API → DB logs, and `docker/nginx.conf` sets `access_log off;`.
   - **Fix:** Add request-ID middleware + JSON structured logs (method, path, status, duration_ms, request_id); re-enable structured Nginx access logs to stdout; add `created_at` / `updated_at` audit columns + change log for inventory mutations.
   - **Files:** `api/app/main.py`, `docker/nginx.conf`, `UI/src/api/config.js`
 
-- [ ] **P1-7 · Separate liveness (`/health`) vs readiness (`/ready`) & graceful shutdown**
+- [x] **P1-7 · Separate liveness (`/health`) vs readiness (`/ready`) & graceful shutdown**
   - **Gap:** Single `/api/v1/health` hits Postgres on every probe. No check for Alembic migration head parity. Single-worker `uvicorn` lacks `--proxy-headers` and worker/timeout configuration.
   - **Fix:** Keep `/health/live` DB-free; keep `/health/ready` checking Postgres + writable `data/uploads`; configure `uvicorn` `--proxy-headers` and graceful shutdown timeout.
   - **Files:** `api/app/routers/health.py`, `docker/Dockerfile.api`
 
-- [ ] **P1-8 · Harden Docker Compose & Nginx security headers**
+- [x] **P1-8 · Harden Docker Compose & Nginx security headers**
   - **Gap:**
     - `docker/Dockerfile.api` copies `pyproject.toml` without `uv.lock` → non-reproducible builds (should use `--frozen`).
     - Node version drift: `Dockerfile.ui` uses `23.11.0-alpine` (non-LTS) while `ci.yml` uses Node `22` (LTS).
@@ -120,7 +120,7 @@
   - **Fix:** Pin `uv.lock` + `--frozen`, align Node 22 LTS & Python 3.12, add Compose healthchecks/security_opt/resource limits, add Nginx security headers + timeouts + `server_tokens off;`.
   - **Files:** `docker/Dockerfile.api`, `docker/Dockerfile.ui`, `docker/docker-compose.yml`, `docker/nginx.conf`
 
-- [ ] **P1-9 · Automated backup & restore runbook**
+- [x] **P1-9 · Automated backup & restore runbook**
   - **Gap:** `data/backups/` directory is created on startup, but no backup script, cron/sidecar, retention policy, or restore verification exists for external Postgres + `data/uploads/`.
   - **Fix:** Document and script `pg_dump` + uploads tarball backup with checksum verification and periodic restore drill.
   - **Files:** `DEPLOYMENT.md`, `scripts/` (or `invento.sh`)
@@ -129,7 +129,7 @@
 
 ## P1 — Testing & CI/CD Gates
 
-- [ ] **P1-10 · Real Postgres integration tests & Alembic migration tests**
+- [x] **P1-10 · Real Postgres integration tests & Alembic migration tests**
   - **Gap:** `tests/api/` has only **7 tests** using stubbed `_DummySession`/`_NotFoundSession`. Zero CRUD roundtrips, zero FK/conflict/pagination edge tests, zero Alembic `upgrade head` → `downgrade` tests against real Postgres.
   - **Fix:** Add ephemeral Postgres service container in CI + pytest fixtures running full CRUD roundtrips and migration smoke tests.
   - **Files:** `tests/api/`, `.github/workflows/ci.yml`
@@ -164,7 +164,7 @@
   - **Fix:** Push aggregations into single consolidated SQL queries; include project usage in top-components; standardize UTC dates.
   - **Files:** `api/app/services/component_service.py`, `api/app/services/dashboard_service.py`
 
-- [ ] **P2-2 · Add HTTP caching (`ETag` / `Cache-Control`) for DB-served images**
+- [x] **P2-2 · Add HTTP caching (`ETag` / `Cache-Control`) for DB-served images**
   - **Gap:** `/api/v1/images/{components,boxes,vendors}/{id}` reads raw `bytea` from Postgres on every request with no `Cache-Control` or `ETag`/`304 Not Modified`.
   - **Fix:** Add `ETag` (SHA-256 hash) + `Cache-Control: private, max-age=3600` (or `immutable` with versioned query param).
   - **Files:** `api/app/routers/images.py`
@@ -183,7 +183,7 @@
 
 ## P2 — Frontend Performance, Accessibility & UX (Playwright Verified)
 
-- [ ] **P2-4 · Fix 137 unlabeled icon-only buttons & missing image `alt` text**
+- [x] **P2-4 · Fix 137 unlabeled icon-only buttons & missing image `alt` text**
   - **Gap (Playwright verified):**
     - Unlabeled buttons (`aria-label`/`title` missing): `components` (**30**), `categories` (**30**), `boxes` (**32**), `orders` (**30**), `vendors` (**12**), `purchaseorder` (**3**).
     - `component_detail`: **1 image** missing/empty `alt` attribute.
@@ -191,7 +191,7 @@
   - **Fix:** Add contextual `aria-label` (e.g., `Edit 100K Resistor`, `Delete Order #61`) to all action icon buttons; add descriptive `alt` text on component images; wire ARIA listbox roles in `CommandPalette`.
   - **Files:** `UI/src/views/{Components,Categories,Boxes,Orders,Vendors,PurchaseOrder,ComponentDetail}.vue`, `UI/src/components/ui/CommandPalette.vue`
 
-- [ ] **P2-5 · Cut production JS/CSS bundle bloat (Vite >500 kB warning)**
+- [x] **P2-5 · Cut production JS/CSS bundle bloat (Vite >500 kB warning)**
   - **Gap (`vite build` verified):**
     - `UI/src/plugins/vuetify.js` imports `* as components` and `* as directives`, defeating tree-shaking (`index.js` = **648.78 kB**, `index.css` = **806.51 kB**).
     - Both `@tiptap/*` **and** `@vueup/vue-quill` are installed in `UI/package.json` (`ProjectDetail.js` = **292.25 kB**).
@@ -199,7 +199,7 @@
   - **Fix:** Enable `vite-plugin-vuetify` auto-import tree-shaking; remove unused duplicate rich-text editor; drop legacy `.eot`/`.ttf` font formats if only modern browsers targeted; configure Rollup `manualChunks`.
   - **Files:** `UI/package.json`, `UI/vite.config.js`, `UI/src/plugins/vuetify.js`
 
-- [ ] **P2-6 · Fix `CommandPalette` error handling & race conditions**
+- [x] **P2-6 · Fix `CommandPalette` error handling & race conditions**
   - **Gap:** `UI/src/components/ui/CommandPalette.vue` `fetchRemote()` has no `catch` block (unhandled promise rejection on API error) and no `AbortController`/request counter (fast typing can render stale results).
   - **Fix:** Add `AbortController` + `try/catch` showing inline error state.
   - **Files:** `UI/src/components/ui/CommandPalette.vue`
@@ -209,19 +209,19 @@
   - **Fix:** Register global Vue error handler, router chunk-error reload prompt, and surface actionable toast notifications for unhandled API failures.
   - **Files:** `UI/src/main.js`, `UI/src/router/index.js`, `UI/src/api/config.js`
 
-- [ ] **P2-8 · Fix mobile data table clipping on `/components`**
+- [x] **P2-8 · Fix mobile data table clipping on `/components`**
   - **Gap (Playwright screenshot `mobile_components.png`):** On `390x844`, the components table clips column text mid-word (`Discrete Componer`) without a horizontal scroll affordance or compact card layout.
   - **Fix:** Hide secondary columns on `xs`, add visible horizontal scroll wrapper, or switch to a stacked mobile row layout.
   - **Files:** `UI/src/views/Components.vue` (and verify `Orders`, `Boxes`, `Categories`, `Vendors`)
 
-- [ ] **P2-9 · Fix stock status mismatch & currency decimal formatting on `/components`**
+- [x] **P2-9 · Fix stock status mismatch & currency decimal formatting on `/components`**
   - **Gap (Playwright screenshot `desktop_components.png`):**
     - Item `100 nF Capacitor` has `QTY = 1` yet shows `• In Stock` badge while the KPI bar tracks `Low stock (138, Below 10 units)`.
     - `AVG PRICE` renders inconsistent decimals (`₹97`, `₹0.98`, `₹4.3`, `₹1.12`).
   - **Fix:** Add consistent `Low Stock` badge state aligned with the `< 10` threshold (or configurable threshold); format currency consistently with `Intl.NumberFormat` (e.g., 2 decimal places for unit prices `< 100` or uniform `0.00`).
   - **Files:** `UI/src/views/Components.vue`, `UI/src/components/ui/StatusBadge.vue`, `UI/src/utils/formatters.js`
 
-- [ ] **P2-10 · Set dynamic per-route `<title>` & fix `CommandPalette` trigger label**
+- [x] **P2-10 · Set dynamic per-route `<title>` & fix `CommandPalette` trigger label**
   - **Gap (Playwright verified):**
     - Every route renders `<title>Invento</title>` (bad for browser tabs/bookmarks/history).
     - `UI/src/layouts/AppLayout.vue` uses Tailwind class `sm:inline` instead of Vuetify's `d-sm-inline`, so `"Search..."` is hidden on desktop topbar (only `Ctrl+K` displays).
@@ -257,7 +257,7 @@
   - **Fix:** Return entity `id` in `ActivityItem` schema and wrap rows in `<router-link>`.
   - **Files:** `api/app/schemas/dashboard.py`, `api/app/services/dashboard_service.py`, `UI/src/views/Dashboard.vue`
 
-- [ ] **P3-6 · Sync repo version & document security/ops checklist**
+- [x] **P3-6 · Sync repo version & document security/ops checklist**
   - **Gap:** `api/pyproject.toml` / `main.py` report `0.1.0`, while `UI/package.json` and `Settings.vue` report `1.0.0`.
   - **Fix:** Align versioning strategy (e.g., driven by release tag `vX.Y.Z`) and document upgrade/backup/auth setup in `DEPLOYMENT.md`.
   - **Files:** `api/pyproject.toml`, `api/app/main.py`, `UI/package.json`, `DEPLOYMENT.md`

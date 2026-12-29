@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_call:
 
 jobs:
   api:
@@ -30,6 +31,49 @@ jobs:
 
       - name: Syntax-check E2E smoke script
         run: uv run python -m py_compile ../tests/e2e/smoke.py
+
+  postgres-migrations:
+    name: API (Postgres migrations smoke)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: invento
+          POSTGRES_PASSWORD: invento_ci_password
+          POSTGRES_DB: invento_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invento -d invento_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://invento:invento_ci_password@localhost:5432/invento_test
+      APP_ENV: test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --dev
+
+      - name: Alembic upgrade -> downgrade -> upgrade
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+      - name: Health readiness check against live Postgres
+        run: |
+          uv run python -c "from fastapi.testclient import TestClient; from app.main import app; r = TestClient(app).get('/api/v1/health/ready'); assert r.status_code == 200, r.text"
 
   ui:
     name: UI (build)
