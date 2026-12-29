@@ -54,6 +54,35 @@
       </template>
     </DataToolbar>
 
+    <div v-if="selectedIds.size > 0" class="bulk-bar mb-2">
+      <span class="text-caption font-weight-medium">
+        <strong class="font-mono">{{ selectedIds.size }}</strong> selected
+      </span>
+      <div class="d-flex align-center ga-2">
+        <v-autocomplete
+          v-model="bulkBoxId"
+          :items="boxStore.boxes"
+          item-title="box_label"
+          item-value="box_id"
+          placeholder="Move to box..."
+          density="compact"
+          variant="outlined"
+          hide-details
+          style="width: 180px; background: var(--bg-surface)"
+        />
+        <v-btn size="x-small" color="primary" :disabled="!bulkBoxId" :loading="bulkBusy" @click="bulkMoveToBox">
+          Move
+        </v-btn>
+        <v-btn size="x-small" variant="outlined" prepend-icon="mdi-download-outline" @click="exportSelectedCsv">
+          Export
+        </v-btn>
+        <v-btn size="x-small" variant="outlined" color="error" prepend-icon="mdi-delete-outline" :loading="bulkBusy" @click="bulkDeleteSelected">
+          Delete
+        </v-btn>
+        <v-btn size="x-small" variant="text" @click="selectedIds.clear()">Clear</v-btn>
+      </div>
+    </div>
+
     <div class="comp-split" :class="{ 'comp-split--open': !!inspectedItem }">
       <v-card elevation="0" class="comp-split__table min-w-0">
         <SkeletonRows v-if="stockStore.loading && stocks.length === 0" :rows="8" />
@@ -68,6 +97,16 @@
         <v-table v-else density="compact" class="comp-table">
           <thead>
             <tr>
+              <th style="width: 34px" @click.stop>
+                <v-checkbox-btn
+                  :model-value="allPageSelected"
+                  :indeterminate="somePageSelected && !allPageSelected"
+                  density="compact"
+                  hide-details
+                  aria-label="Select all components on page"
+                  @update:model-value="toggleSelectAll"
+                />
+              </th>
               <th class="sortable-th" @click="toggleSort('name')">
                 Component <v-icon size="12" class="sort-icon">{{ sortIcon('name') }}</v-icon>
               </th>
@@ -93,6 +132,15 @@
               :class="{ 'selected-row': inspectedId === (item.component_id ?? item.id) }"
               @click="selectComponent(item)"
             >
+              <td style="width: 34px" @click.stop>
+                <v-checkbox-btn
+                  :model-value="selectedIds.has(item.component_id ?? item.id)"
+                  density="compact"
+                  hide-details
+                  :aria-label="`Select ${item.name}`"
+                  @update:model-value="toggleSelect(item.component_id ?? item.id)"
+                />
+              </td>
               <td class="comp-name-cell">
                 <div class="d-flex align-center ga-2 min-w-0">
                   <div class="comp-thumb flex-shrink-0">
@@ -453,6 +501,78 @@ const statusFilterOptions = [
   { title: 'No Stock', value: 'no_stock' },
 ]
 const failedImgs = reactive(new Set())
+const selectedIds = reactive(new Set())
+const bulkBoxId = ref(null)
+const bulkBusy = ref(false)
+
+const allPageSelected = computed(() =>
+  sortedStocks.value.length > 0 &&
+  sortedStocks.value.every((s) => selectedIds.has(s.component_id ?? s.id))
+)
+const somePageSelected = computed(() =>
+  sortedStocks.value.some((s) => selectedIds.has(s.component_id ?? s.id))
+)
+
+const toggleSelect = (id) => {
+  if (selectedIds.has(id)) selectedIds.delete(id)
+  else selectedIds.add(id)
+}
+
+const toggleSelectAll = (checked) => {
+  for (const s of sortedStocks.value) {
+    const id = s.component_id ?? s.id
+    if (checked) selectedIds.add(id)
+    else selectedIds.delete(id)
+  }
+}
+
+const exportSelectedCsv = () => {
+  const chosen = stocks.value.filter((s) => selectedIds.has(s.component_id ?? s.id))
+  exportToCsv('invento-components-selected.csv', chosen, [
+    { key: 'component_id', label: 'ID' },
+    { key: 'name', label: 'Name' },
+    { key: 'category_name', label: 'Category' },
+    { key: 'box_label', label: 'Location' },
+    { key: 'stock', label: 'Qty' },
+    { key: 'avg_unit_price', label: 'Avg Price' },
+    { key: 'status', label: 'Status' },
+  ])
+}
+
+const bulkMoveToBox = async () => {
+  if (!bulkBoxId.value || !selectedIds.size) return
+  bulkBusy.value = true
+  try {
+    const ids = [...selectedIds]
+    await Promise.all(ids.map((id) => stockService.updateComponent(id, { box_id: bulkBoxId.value })))
+    selectedIds.clear()
+    bulkBoxId.value = null
+    notify(`Moved ${ids.length} component(s)`)
+    await loadStocks(true)
+  } catch (err) {
+    notify(err?.response?.data?.detail || err?.message || 'Failed to move components')
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
+const bulkDeleteSelected = async () => {
+  if (!selectedIds.size) return
+  const ids = [...selectedIds]
+  if (!window.confirm(`Delete ${ids.length} selected component(s)?`)) return
+  bulkBusy.value = true
+  try {
+    await Promise.all(ids.map((id) => stockStore.deleteStock(id)))
+    if (ids.includes(inspectedId.value)) inspectedItem.value = null
+    selectedIds.clear()
+    notify(`Deleted ${ids.length} component(s)`)
+    await Promise.all([loadStocks(true), stockStore.fetchStockGist()])
+  } catch (err) {
+    notify(err?.response?.data?.detail || err?.message || 'Failed to delete components')
+  } finally {
+    bulkBusy.value = false
+  }
+}
 
 const formDialog = ref(false)
 const formMode = ref('add')
@@ -833,6 +953,18 @@ onBeforeUnmount(() => {
 
 .clickable-row {
   cursor: pointer;
+}
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
 }
 
 .sortable-th {
