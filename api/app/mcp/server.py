@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
@@ -73,25 +74,30 @@ def _require_write_auth() -> None:
         raise UnauthorizedError("Authentication required for write MCP tools")
 
 
+_READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+_DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+
+
 # ---------------------------------------------------------------------------
 # Read tools
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def ping() -> str:
     """Verify the Invento MCP server is reachable."""
     return "pong"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def inventory_summary() -> dict:
     """Return high-level dashboard stats for components, boxes, orders, projects, and vendors."""
     with SessionLocal() as db:
         return dashboard_service.get_stats(db).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def recent_activities(limit: int = 20) -> dict:
     """Return recent component-added and order-created dashboard activities."""
     with SessionLocal() as db:
@@ -99,7 +105,7 @@ def recent_activities(limit: int = 20) -> dict:
         return {"items": [i.model_dump(mode="json") for i in items]}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_component_usage(
     query: str = "",
     component_id: int | None = None,
@@ -116,7 +122,7 @@ def list_component_usage(
         return {"total": len(items), "items": items}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def search_components(
     query: str = "",
     stock_status: str = "",
@@ -149,7 +155,7 @@ def search_components(
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def get_component(component_id: int) -> dict:
     """Return component details including stock, purchases, project usage, and general usage."""
     with SessionLocal() as db:
@@ -174,7 +180,7 @@ def get_component(component_id: int) -> dict:
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_boxes(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List storage boxes and component counts."""
     with SessionLocal() as db:
@@ -191,7 +197,7 @@ def list_boxes(query: str = "", limit: int = 50, offset: int = 0) -> dict:
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_categories(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List component categories and component counts."""
     with SessionLocal() as db:
@@ -208,7 +214,7 @@ def list_categories(query: str = "", limit: int = 50, offset: int = 0) -> dict:
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_vendors(query: str = "", limit: int = 50, offset: int = 0) -> dict:
     """List vendors and order stats."""
     with SessionLocal() as db:
@@ -225,7 +231,7 @@ def list_vendors(query: str = "", limit: int = 50, offset: int = 0) -> dict:
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_projects(
     status: str = "",
     sort_by: str = "newest",
@@ -248,7 +254,7 @@ def list_projects(
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def get_project(project_id: int) -> dict:
     """Return full project details including all consumed components."""
     with SessionLocal() as db:
@@ -260,7 +266,7 @@ def get_project(project_id: int) -> dict:
         return {"project": proj, "components": comps}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def list_orders(
     status: str = "",
     sort_by: str = "newest",
@@ -283,7 +289,7 @@ def list_orders(
         }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 def get_order(order_id: int) -> dict:
     """Return full purchase order details including line items."""
     with SessionLocal() as db:
@@ -295,7 +301,7 @@ def get_order(order_id: int) -> dict:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_component(
     name: str,
     category_id: int | None = None,
@@ -316,7 +322,7 @@ def create_component(
         return component_service.create_component(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_component(
     component_id: int,
     name: str | None = None,
@@ -342,7 +348,7 @@ def update_component(
         ).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def restock_component(
     component_id: int,
     quantity: int,
@@ -367,7 +373,7 @@ def restock_component(
         return order_service.create_order(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_order(
     parts: list[dict],
     vendor_id: int | None = None,
@@ -402,7 +408,7 @@ def create_order(
         return order_service.create_order(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_order(
     order_id: int,
     status: str | None = None,
@@ -424,7 +430,7 @@ def update_order(
         )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def consume_for_project(project_id: int, component_id: int, quantity: int) -> dict:
     """Consume component quantity for a specific project."""
     _require_write_auth()
@@ -435,7 +441,7 @@ def consume_for_project(project_id: int, component_id: int, quantity: int) -> di
         )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def log_general_usage(component_id: int, quantity: int, purpose: str = "") -> dict:
     """Log non-project component consumption (general lab usage)."""
     _require_write_auth()
@@ -446,7 +452,7 @@ def log_general_usage(component_id: int, quantity: int, purpose: str = "") -> di
         )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_box(
     box_label: str,
     box_code: str | None = None,
@@ -459,7 +465,7 @@ def create_box(
         return box_service.create_box(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_box(
     box_id: int,
     box_label: str | None = None,
@@ -475,7 +481,7 @@ def update_box(
         return box_service.update_box(db, box_id, BoxUpdate(**fields)).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_category(category_name: str) -> dict:
     """Create a new component category."""
     _require_write_auth()
@@ -485,7 +491,7 @@ def create_category(category_name: str) -> dict:
         ).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_category(category_id: int, category_name: str) -> dict:
     """Rename an existing component category."""
     _require_write_auth()
@@ -495,7 +501,7 @@ def update_category(category_id: int, category_name: str) -> dict:
         ).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_vendor(
     vendor_name: str,
     website: str | None = None,
@@ -514,7 +520,7 @@ def create_vendor(
         return vendor_service.create_vendor(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_vendor(
     vendor_id: int,
     vendor_name: str | None = None,
@@ -538,7 +544,7 @@ def update_vendor(
         )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def create_project(
     project_name: str,
     description: str | None = None,
@@ -559,7 +565,7 @@ def create_project(
         return project_service.create_project(db, payload).model_dump(mode="json")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITE)
 def update_project(
     project_id: int,
     project_name: str | None = None,
@@ -594,7 +600,7 @@ def update_project(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_component(component_id: int) -> dict:
     """Delete a component (fails if referenced by orders, projects, or usage)."""
     _require_write_auth()
@@ -603,7 +609,7 @@ def delete_component(component_id: int) -> dict:
         return {"deleted": True, "component_id": component_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def remove_project_component(project_id: int, component_id: int) -> dict:
     """Remove a component consumption entry from a project."""
     _require_write_auth()
@@ -612,7 +618,7 @@ def remove_project_component(project_id: int, component_id: int) -> dict:
         return {"deleted": True, "project_id": project_id, "component_id": component_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_general_usage(component_id: int, usage_id: int) -> dict:
     """Delete a general (non-project) usage log entry."""
     _require_write_auth()
@@ -621,7 +627,7 @@ def delete_general_usage(component_id: int, usage_id: int) -> dict:
         return {"deleted": True, "component_id": component_id, "usage_id": usage_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_order(order_id: int) -> dict:
     """Delete a purchase order and its line items."""
     _require_write_auth()
@@ -630,7 +636,7 @@ def delete_order(order_id: int) -> dict:
         return {"deleted": True, "order_id": order_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_project(project_id: int) -> dict:
     """Delete a project."""
     _require_write_auth()
@@ -639,7 +645,7 @@ def delete_project(project_id: int) -> dict:
         return {"deleted": True, "project_id": project_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_box(box_id: int) -> dict:
     """Delete a storage box (fails if it still has assigned components)."""
     _require_write_auth()
@@ -648,7 +654,7 @@ def delete_box(box_id: int) -> dict:
         return {"deleted": True, "box_id": box_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_category(category_id: int) -> dict:
     """Delete a category (fails if it still has assigned components)."""
     _require_write_auth()
@@ -657,7 +663,7 @@ def delete_category(category_id: int) -> dict:
         return {"deleted": True, "category_id": category_id}
 
 
-@mcp.tool()
+@mcp.tool(annotations=_DELETE)
 def delete_vendor(vendor_id: int) -> dict:
     """Delete a vendor (fails if it has existing orders)."""
     _require_write_auth()

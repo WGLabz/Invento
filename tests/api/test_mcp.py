@@ -86,6 +86,50 @@ def test_mcp_exposes_read_and_write_tools() -> None:
     assert expected.issubset(names)
 
 
+def test_mcp_tool_annotations_match_read_write_delete() -> None:
+    from app.mcp.server import mcp
+
+    tools = {tool.name: tool.annotations for tool in mcp._tool_manager.list_tools()}
+    read_tools = {
+        "ping",
+        "inventory_summary",
+        "recent_activities",
+        "list_component_usage",
+        "search_components",
+        "get_component",
+        "list_boxes",
+        "list_categories",
+        "list_vendors",
+        "list_projects",
+        "get_project",
+        "list_orders",
+        "get_order",
+    }
+    delete_tools = {
+        "delete_component",
+        "remove_project_component",
+        "delete_general_usage",
+        "delete_order",
+        "delete_project",
+        "delete_box",
+        "delete_category",
+        "delete_vendor",
+    }
+
+    for name in read_tools:
+        ann = tools[name]
+        assert ann is not None and ann.readOnlyHint is True and ann.destructiveHint is False, name
+
+    for name in delete_tools:
+        ann = tools[name]
+        assert ann is not None and ann.readOnlyHint is False and ann.destructiveHint is True, name
+
+    for name, ann in tools.items():
+        if name not in read_tools and name not in delete_tools:
+            assert ann is not None, name
+            assert ann.readOnlyHint is False and ann.destructiveHint is False, name
+
+
 def test_list_services_reject_invalid_filters_and_sort() -> None:
     from app.core.exceptions import BadRequestError
     from app.services import component_service, order_service, project_service
