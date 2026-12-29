@@ -87,6 +87,7 @@ def get_box_meta(db: Session) -> BoxMeta:
 
 
 def get_next_box_id(db: Session) -> int:
+    # Read-only UI preview; actual box_id is assigned by the DB sequence on insert.
     return (db.scalar(select(func.coalesce(func.max(Box.box_id), 0))) or 0) + 1
 
 

@@ -73,3 +73,21 @@ def test_image_path_traversal_rejected() -> None:
     finally:
         app.dependency_overrides.clear()
     assert res.status_code in (400, 404)
+
+
+def test_order_list_rejects_invalid_status() -> None:
+    client = _client_with_fake_db()
+    try:
+        res = client.get("/api/v1/orders?status=bogus")
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 400
+
+
+def test_order_list_accepts_case_insensitive_status() -> None:
+    client = _client_with_fake_db()
+    try:
+        res = client.get("/api/v1/orders?status=pending")
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 200

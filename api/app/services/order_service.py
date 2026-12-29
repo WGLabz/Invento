@@ -15,6 +15,9 @@ from app.schemas.order import (
 )
 from app.utils.files import escape_like
 
+VALID_ORDER_STATUSES = ("Pending", "Confirmed", "Shipped", "Delivered", "Cancelled")
+_VALID_ORDER_STATUSES_LOWER = {s.lower() for s in VALID_ORDER_STATUSES}
+
 
 def list_orders(
     db: Session,
@@ -73,8 +76,13 @@ def list_orders(
         stmt = stmt.where(flt)
         total_stmt = total_stmt.where(flt)
     if status:
-        stmt = stmt.where(Order.status == status)
-        total_stmt = total_stmt.where(Order.status == status)
+        norm_status = status.strip()
+        if norm_status.lower() not in _VALID_ORDER_STATUSES_LOWER:
+            raise BadRequestError(
+                f"Invalid status '{status}'. Expected: {', '.join(VALID_ORDER_STATUSES)}."
+            )
+        stmt = stmt.where(func.lower(Order.status) == norm_status.lower())
+        total_stmt = total_stmt.where(func.lower(Order.status) == norm_status.lower())
 
     total = db.scalar(total_stmt) or 0
     rows = db.execute(

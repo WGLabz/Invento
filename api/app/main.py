@@ -89,9 +89,13 @@ def create_app() -> FastAPI:
             path.startswith("/api/") or path.startswith("/mcp")
         ):
             now = time.monotonic()
+            cutoff = now - 60.0
+            if len(rate_buckets) > 1024:
+                stale_ips = [ip for ip, b in rate_buckets.items() if not b or b[-1] < cutoff]
+                for ip in stale_ips:
+                    rate_buckets.pop(ip, None)
             client_ip = request.client.host if request.client else "unknown"
             bucket = rate_buckets[client_ip]
-            cutoff = now - 60.0
             while bucket and bucket[0] < cutoff:
                 bucket.popleft()
             if len(bucket) >= limit:
