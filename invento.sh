@@ -48,7 +48,7 @@ start_dev() {
   trap cleanup EXIT INT TERM
 
   echo "Starting API on http://localhost:8000 ..."
-  (cd "$ROOT_DIR/api" && exec "${UV_CMD[@]}" run uvicorn app.main:app --reload --reload-dir app --host 0.0.0.0 --port 8000) &
+  (cd "$ROOT_DIR/api" && exec "${UV_CMD[@]}" run python -m uvicorn app.main:app --reload --reload-dir app --host 0.0.0.0 --port 8000) &
   API_PID=$!
 
   echo "Starting UI on http://localhost:5173 ..."
