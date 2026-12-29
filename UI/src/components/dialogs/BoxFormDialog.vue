@@ -56,7 +56,7 @@
                   :rules="[rules.required]"
                   prepend-inner-icon="mdi-label" 
                   variant="outlined" 
-                  density="comfortable" 
+                  density="compact" 
                   hide-details
                   placeholder="e.g., Electronics Box"
                   @input="handleLabelChange"
@@ -100,7 +100,7 @@
                   v-model="formData.box_code" 
                   prepend-inner-icon="mdi-barcode" 
                   variant="outlined"
-                  density="comfortable" 
+                  density="compact" 
                   hide-details
                   readonly
                   :placeholder="isEdit ? formData.box_code : 'Auto-generated: SIZE-ID'" 
@@ -307,19 +307,19 @@ const handleSubmit = async () => {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  color: white;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 .dialog-header .text-medium-emphasis {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--ink-muted) !important;
 }
 
 .qr-code-preview {
   width: 200px;
   height: 200px;
   border-radius: 4px;
-  border: 2px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   overflow: hidden;
   background: white;
   padding: 16px;
@@ -340,7 +340,7 @@ const handleSubmit = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
-  border-radius: 8px;
+  background: var(--bg-subtle);
+  border-radius: 4px;
 }
 </style>

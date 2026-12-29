@@ -77,7 +77,7 @@
                 label="Vendor Name *" 
                 prepend-inner-icon="mdi-store"
                 variant="outlined"
-                density="comfortable"
+                density="compact"
                 hide-details="auto"
                 class="mb-4"
               />
@@ -89,7 +89,7 @@
                 label="Website" 
                 prepend-inner-icon="mdi-web"
                 variant="outlined"
-                density="comfortable"
+                density="compact"
                 hide-details="auto"
                 class="mb-4"
                 placeholder="https://example.com"
@@ -102,7 +102,7 @@
                 label="Contact Email" 
                 prepend-inner-icon="mdi-email"
                 variant="outlined"
-                density="comfortable"
+                density="compact"
                 hide-details="auto"
                 class="mb-4"
                 type="email"
@@ -116,7 +116,7 @@
                 label="Phone Number" 
                 prepend-inner-icon="mdi-phone"
                 variant="outlined"
-                density="comfortable"
+                density="compact"
                 hide-details="auto"
                 placeholder="+91 XXXXX XXXXX"
               />
@@ -361,12 +361,12 @@ async function submitForm() {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  color: white;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 .dialog-header .text-medium-emphasis {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--ink-muted) !important;
 }
 
 /* Icon Upload */
@@ -375,11 +375,7 @@ async function submitForm() {
   width: 120px;
   height: 120px;
   cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.icon-upload-wrapper:hover {
-  transform: scale(1.05);
+  transition: border-color 0.15s ease;
 }
 
 .icon-upload-wrapper:hover .upload-overlay {
@@ -387,14 +383,14 @@ async function submitForm() {
 }
 
 .upload-avatar {
-  border: 3px dashed #e0e0e0;
-  background: #fafafa;
-  transition: all 0.3s ease;
+  border: 2px dashed var(--border-strong);
+  background: var(--bg-canvas);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .icon-upload-wrapper:hover .upload-avatar {
-  border-color: #667eea;
-  background: #f5f7ff;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .vendor-icon-preview {

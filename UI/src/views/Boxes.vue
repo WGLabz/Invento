@@ -64,7 +64,7 @@
                     :alt="box.box_code || box.box_label"
                     class="qr-img"
                   />
-                  <v-icon v-else size="24" color="#a1a1aa">mdi-qrcode</v-icon>
+                  <v-icon v-else size="24" class="text-medium-emphasis">mdi-qrcode</v-icon>
                 </div>
                 <StatusBadge :label="box.box_size || 'Std'" variant="subtle" />
               </div>

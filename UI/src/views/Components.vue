@@ -361,6 +361,12 @@
       item-type="component"
       @confirm="confirmDelete"
     />
+    <DeleteConfirmDialog
+      v-model="bulkDeleteDialog"
+      :item-name="`${selectedIds.size} selected component(s)`"
+      item-type="components"
+      @confirm="confirmBulkDelete"
+    />
 
     <v-dialog v-model="restockDialog" max-width="360">
       <v-card class="pa-4">
@@ -504,6 +510,7 @@ const failedImgs = reactive(new Set())
 const selectedIds = reactive(new Set())
 const bulkBoxId = ref(null)
 const bulkBusy = ref(false)
+const bulkDeleteDialog = ref(false)
 
 const allPageSelected = computed(() =>
   sortedStocks.value.length > 0 &&
@@ -556,10 +563,15 @@ const bulkMoveToBox = async () => {
   }
 }
 
-const bulkDeleteSelected = async () => {
+const bulkDeleteSelected = () => {
+  if (!selectedIds.size) return
+  bulkDeleteDialog.value = true
+}
+
+const confirmBulkDelete = async () => {
   if (!selectedIds.size) return
   const ids = [...selectedIds]
-  if (!window.confirm(`Delete ${ids.length} selected component(s)?`)) return
+  bulkDeleteDialog.value = false
   bulkBusy.value = true
   try {
     await Promise.all(ids.map((id) => stockStore.deleteStock(id)))

@@ -31,7 +31,7 @@
           >
             <div class="d-flex align-center justify-space-between mb-3">
               <span class="kpi-label">{{ kpi.label }}</span>
-              <v-icon size="16" color="#71717a">{{ kpi.icon }}</v-icon>
+              <v-icon size="16" class="text-medium-emphasis">{{ kpi.icon }}</v-icon>
             </div>
             <div class="kpi-value tabular-nums">{{ kpi.value }}</div>
             <div class="kpi-meta">{{ kpi.meta }}</div>
@@ -78,7 +78,7 @@
 
             <div class="pa-4">
               <div v-if="categoryDistribution.length === 0" class="empty-block">
-                <v-icon size="24" color="#a1a1aa">mdi-shape-outline</v-icon>
+                <v-icon size="24" class="text-medium-emphasis">mdi-shape-outline</v-icon>
                 <span>No category data yet</span>
               </div>
 
@@ -134,7 +134,7 @@
             </div>
             <div class="pa-3">
               <div v-if="recentActivity.length === 0" class="empty-block py-8">
-                <v-icon size="24" color="#a1a1aa">mdi-clock-outline</v-icon>
+                <v-icon size="24" class="text-medium-emphasis">mdi-clock-outline</v-icon>
                 <span>No recent activity yet</span>
               </div>
 

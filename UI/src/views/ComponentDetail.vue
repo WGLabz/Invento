@@ -865,13 +865,13 @@ onMounted(async () => {
 
 <style scoped>
 .stock-detail-page {
-  background: #fafafa;
+  background: var(--bg-canvas);
   min-height: 100vh;
 }
 
 .header-card,
 .content-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
   background: var(--bg-surface);
 }

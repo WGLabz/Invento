@@ -1,10 +1,10 @@
 <template>
   <v-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)" max-width="600px"
     persistent scrollable>
-    <v-card class="component-dialog" rounded="lg">
+    <v-card class="component-dialog" rounded="sm">
       <v-card-title class="dialog-header pa-5">
         <div class="d-flex align-center ga-3">
-          <v-avatar :color="isEdit ? 'primary' : 'success'" size="48" rounded="lg">
+          <v-avatar :color="isEdit ? 'primary' : 'success'" size="48" rounded="sm">
             <v-icon color="white" size="28">
               {{ isEdit ? 'mdi-pencil' : 'mdi-plus' }}
             </v-icon>
@@ -27,7 +27,7 @@
           <!-- Component Icon Upload Section -->
           <div class="text-center mb-6">
             <div class="position-relative d-inline-block">
-              <v-avatar size="96" color="grey-lighten-4" class="component-icon-display" rounded="lg">
+              <v-avatar size="96" color="grey-lighten-4" class="component-icon-display" rounded="sm">
                 <v-img v-if="imagePreview" :src="imagePreview" cover />
                 <v-icon v-else size="48" color="grey-lighten-1">
                   mdi-chip
@@ -54,8 +54,8 @@
             <!-- Component Name -->
             <v-col cols="12">
               <BaseFormField label="Component Name" required helper-text="Enter a descriptive name">
-                <v-text-field v-model="form.name" :rules="[rules.required]" variant="outlined" density="comfortable"
-                  hide-details autofocus placeholder="e.g., Arduino Uno, Resistor 10k" rounded="lg">
+                <v-text-field v-model="form.name" :rules="[rules.required]" variant="outlined" density="compact"
+                  hide-details autofocus placeholder="e.g., Arduino Uno, Resistor 10k" rounded="sm">
                   <template #prepend-inner>
                     <v-icon size="20" color="primary">mdi-chip</v-icon>
                   </template>
@@ -68,8 +68,8 @@
               <BaseFormField label="Category" required helper-text="Select or add a category">
                 <div class="d-flex ga-2 align-center">
                   <v-autocomplete v-model="form.category_id" :items="categories" item-title="category_name"
-                    item-value="category_id" :rules="[rules.required]" variant="outlined" density="comfortable"
-                    hide-details style="flex: 1" placeholder="Select a category" rounded="lg">
+                    item-value="category_id" :rules="[rules.required]" variant="outlined" density="compact"
+                    hide-details style="flex: 1" placeholder="Select a category" rounded="sm">
                     <template #prepend-inner>
                       <v-icon size="20" color="primary">mdi-shape</v-icon>
                     </template>
@@ -86,8 +86,8 @@
               <BaseFormField label="Storage Box" required helper-text="Select storage location">
                 <div class="d-flex ga-2 align-center">
                   <v-autocomplete v-model="form.box_id" :items="boxes" item-title="box_label" item-value="box_id"
-                    :rules="[rules.required]" variant="outlined" density="comfortable" hide-details style="flex: 1"
-                    placeholder="Select storage location" rounded="lg">
+                    :rules="[rules.required]" variant="outlined" density="compact" hide-details style="flex: 1"
+                    placeholder="Select storage location" rounded="sm">
                     <template #prepend-inner>
                       <v-icon size="20" color="primary">mdi-package-variant</v-icon>
                     </template>
@@ -104,7 +104,7 @@
               <BaseFormField label="Min Stock Level" helper-text="Alert as Low Stock at or below this quantity (default 1)">
                 <v-text-field v-model.number="form.min_stock_level" type="number" min="0" step="1"
                   :rules="[v => v === '' || v === null || Number(v) >= 0 || 'Must be 0 or greater']"
-                  variant="outlined" density="comfortable" hide-details placeholder="1" rounded="lg">
+                  variant="outlined" density="compact" hide-details placeholder="1" rounded="sm">
                   <template #prepend-inner>
                     <v-icon size="20" color="primary">mdi-alert-outline</v-icon>
                   </template>
@@ -115,8 +115,8 @@
             <!-- Description -->
             <v-col cols="12" class="mt-4">
               <BaseFormField label="Description" helper-text="Add any additional details">
-                <v-textarea v-model="form.description" variant="outlined" density="comfortable" rows="3" hide-details
-                  placeholder="Add any additional details about this component..." counter maxlength="500" rounded="lg">
+                <v-textarea v-model="form.description" variant="outlined" density="compact" rows="3" hide-details
+                  placeholder="Add any additional details about this component..." counter maxlength="500" rounded="sm">
                   <template #prepend-inner>
                     <v-icon size="20" color="primary">mdi-text</v-icon>
                   </template>
@@ -150,6 +150,7 @@
 import { ref, computed, watch } from 'vue'
 import CategoryFormDialog from '@/components/dialogs/CategoryFormDialog.vue'
 import BoxFormDialog from '@/components/dialogs/BoxFormDialog.vue'
+import { useNotification } from '@/composables/useNotification'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -161,6 +162,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'success', 'category-added', 'box-added'])
 
+const { error: notifyError } = useNotification()
 const formRef = ref(null)
 const fileInput = ref(null)
 const loading = ref(false)
@@ -194,12 +196,12 @@ const handleFileUpload = (event) => {
   if (!file) return
 
   if (!file.type.startsWith('image/')) {
-    alert('Please select a valid image file')
+    notifyError('Please select a valid image file')
     return
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    alert('Image size must be less than 5MB')
+    notifyError('Image size must be less than 5MB')
     return
   }
 
@@ -337,23 +339,22 @@ const handleSubmit = async () => {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  color: white;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 .dialog-header .text-medium-emphasis {
-  color: rgba(255, 255, 255, 0.9) !important;
+  color: var(--ink-muted) !important;
 }
 
 .component-icon-display {
-  border: 3px dashed rgba(0, 0, 0, 0.12);
-  transition: all 0.3s ease;
+  border: 2px dashed var(--border-strong);
+  transition: border-color 0.15s ease;
   position: relative;
 }
 
 .component-icon-display:hover {
-  border-color: rgba(17, 17, 17, 0.5);
-  transform: scale(1.02);
+  border-color: var(--accent);
 }
 
 .upload-btn {
@@ -446,15 +447,15 @@ const handleSubmit = async () => {
 }
 
 :deep(.v-card-text::-webkit-scrollbar-track) {
-  background: #f1f1f1;
+  background: var(--bg-subtle);
 }
 
 :deep(.v-card-text::-webkit-scrollbar-thumb) {
-  background: #888;
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 :deep(.v-card-text::-webkit-scrollbar-thumb:hover) {
-  background: #555;
+  background: var(--ink-muted);
 }
 </style>

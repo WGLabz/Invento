@@ -46,7 +46,7 @@
                   :rules="[rules.required]"
                   prepend-inner-icon="mdi-shape"
                   variant="outlined"
-                  density="comfortable"
+                  density="compact"
                   hide-details
                   autofocus
                   placeholder="e.g., Electronics, Hardware, Software"
@@ -195,11 +195,11 @@ const handleSubmit = async () => {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  color: white;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 .dialog-header .text-medium-emphasis {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--ink-muted) !important;
 }
 </style>
