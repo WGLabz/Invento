@@ -57,6 +57,13 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
     purchased_i = int(purchased or 0)
     used_i = int(used or 0)
     stock = purchased_i - used_i
+    min_stock = int(comp.min_stock_level if comp.min_stock_level is not None else 1)
+    if stock <= 0:
+        status = "No Stock"
+    elif stock <= min_stock:
+        status = "Low Stock"
+    else:
+        status = "In Stock"
     return ComponentOut(
         id=comp.component_id,
         component_id=comp.component_id,
@@ -65,6 +72,7 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
         date_added=comp.date_added,
         category_id=comp.category_id,
         box_id=comp.box_id,
+        min_stock_level=min_stock,
         imaeg_name=comp.imaeg_name,
         image_type=comp.image_type,
         filename=(
@@ -80,7 +88,7 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
         total_used=used_i,
         stock=stock,
         avg_unit_price=float(avg_price or 0),
-        status="In Stock" if stock > 0 else "No Stock",
+        status=status,
     )
 
 
@@ -145,7 +153,7 @@ def list_components(
         stmt = stmt.where(stock_expr > 0)
         total_stmt = total_stmt.where(stock_expr > 0)
     elif stock_status == "low_stock":
-        low_flt = (stock_expr > 0) & (stock_expr < 10)
+        low_flt = (stock_expr > 0) & (stock_expr <= Component.min_stock_level)
         stmt = stmt.where(low_flt)
         total_stmt = total_stmt.where(low_flt)
     elif stock_status == "no_stock":
@@ -198,7 +206,9 @@ def get_component_gist(db: Session) -> ComponentGist:
         select(
             func.count(Component.component_id),
             func.count(Component.component_id).filter(stock_expr > 0),
-            func.count(Component.component_id).filter((stock_expr > 0) & (stock_expr < 10)),
+            func.count(Component.component_id).filter(
+                (stock_expr > 0) & (stock_expr <= Component.min_stock_level)
+            ),
             func.count(Component.component_id).filter(stock_expr <= 0),
         )
         .select_from(Component)
@@ -227,6 +237,7 @@ def create_component(db: Session, payload: ComponentCreate) -> ComponentOut:
         description=payload.description,
         category_id=payload.category_id,
         box_id=payload.box_id,
+        min_stock_level=payload.min_stock_level,
         imaeg_name=payload.imaeg_name,
         image_type=payload.image_type,
         image_content=None,

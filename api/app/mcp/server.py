@@ -301,6 +301,7 @@ def create_component(
     category_id: int | None = None,
     box_id: int | None = None,
     description: str = "",
+    min_stock_level: int = 1,
 ) -> dict:
     """Create a new electronic component in inventory."""
     _require_write_auth()
@@ -310,6 +311,7 @@ def create_component(
             category_id=category_id,
             box_id=box_id,
             description=description or None,
+            min_stock_level=min_stock_level,
         )
         return component_service.create_component(db, payload).model_dump(mode="json")
 
@@ -321,6 +323,7 @@ def update_component(
     category_id: int | None = None,
     box_id: int | None = None,
     description: str | None = None,
+    min_stock_level: int | None = None,
 ) -> dict:
     """Update an existing component's metadata or storage box location."""
     _require_write_auth()
@@ -330,6 +333,7 @@ def update_component(
             "category_id": category_id,
             "box_id": box_id,
             "description": description,
+            "min_stock_level": min_stock_level,
         }
     )
     with SessionLocal() as db:

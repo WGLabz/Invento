@@ -20,6 +20,9 @@ class Component(Base):
     date_added: Mapped[date | None] = mapped_column(
         Date, server_default=func.current_date(), nullable=True
     )
+    min_stock_level: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="1", default=1
+    )
     image_content: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     image_type: Mapped[str | None] = mapped_column(Text, nullable=True)
 

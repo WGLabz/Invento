@@ -8,6 +8,7 @@ class ComponentBase(BaseModel):
     description: str | None = None
     category_id: int | None = None
     box_id: int | None = None
+    min_stock_level: int = Field(default=1, ge=0)
 
 
 class ComponentCreate(ComponentBase):
@@ -21,6 +22,7 @@ class ComponentUpdate(BaseModel):
     description: str | None = None
     category_id: int | None = None
     box_id: int | None = None
+    min_stock_level: int | None = Field(default=None, ge=0)
     imaeg_name: str | None = None
     image_type: str | None = None
     image_content_base64: str | None = None

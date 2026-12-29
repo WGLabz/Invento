@@ -91,3 +91,27 @@ def test_order_list_accepts_case_insensitive_status() -> None:
     finally:
         app.dependency_overrides.clear()
     assert res.status_code == 200
+
+
+def test_component_rejects_negative_min_stock_level() -> None:
+    client = _client_with_fake_db()
+    try:
+        res = client.post("/api/v1/components", json={"name": "Resistor", "min_stock_level": -1})
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 422
+
+
+def test_component_to_out_low_stock_uses_min_stock_level() -> None:
+    from app.models.component import Component
+    from app.services.component_service import _to_out
+
+    comp = Component(component_id=1, name="Cap", min_stock_level=3)
+    assert _to_out(comp, None, None, None, 0, 0, 0).status == "No Stock"
+    assert _to_out(comp, None, None, None, 3, 0, 0).status == "Low Stock"
+    assert _to_out(comp, None, None, None, 4, 0, 0).status == "In Stock"
+
+    default_comp = Component(component_id=2, name="IC")
+    assert _to_out(default_comp, None, None, None, 1, 0, 0).min_stock_level == 1
+    assert _to_out(default_comp, None, None, None, 1, 0, 0).status == "Low Stock"
+    assert _to_out(default_comp, None, None, None, 2, 0, 0).status == "In Stock"
