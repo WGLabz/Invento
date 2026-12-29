@@ -5,58 +5,24 @@
       subtitle="Track orders and cumulative spend"
     >
       <template #actions>
-        <v-btn variant="outlined" prepend-icon="mdi-download-outline" :disabled="!orders.length" @click="exportCsv">
+        <v-btn variant="outlined" size="small" prepend-icon="mdi-download-outline" :disabled="!orders.length" @click="exportCsv">
           Export CSV
         </v-btn>
-        <v-btn color="primary" prepend-icon="mdi-plus" to="/purchaseorder">
+        <v-btn color="primary" size="small" prepend-icon="mdi-plus" to="/purchaseorder">
           Create purchase
         </v-btn>
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="All orders"
-          :value="orderStore.meta.total_orders"
-          meta="Total recorded"
-          icon="mdi-receipt-text-outline"
-          clickable
-          :active="statusFilter === null"
-          @click="applyStatusFilter(null)"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Pending"
-          :value="orderStore.meta.pending_orders"
-          meta="Awaiting delivery"
-          icon="mdi-clock-outline"
-          clickable
-          :active="statusFilter === 'Pending'"
-          @click="applyStatusFilter('Pending')"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Delivered"
-          :value="orderStore.meta.delivered_orders"
-          meta="Completed"
-          icon="mdi-check-circle-outline"
-          clickable
-          :active="statusFilter === 'Delivered'"
-          @click="applyStatusFilter('Delivered')"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total spend"
-          :value="formatCurrency(orderStore.meta.total_spent)"
-          meta="Cumulative value"
-          icon="mdi-currency-inr"
-        />
-      </v-col>
-    </v-row>
+    <div class="inline-stats mb-3">
+      <span class="inline-stat"><strong class="font-mono">{{ orderStore.meta.total_orders }}</strong> orders</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono text-warning">{{ orderStore.meta.pending_orders }}</strong> pending</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono text-success">{{ orderStore.meta.delivered_orders }}</strong> delivered</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ formatCurrency(orderStore.meta.total_spent) }}</strong> total spend</span>
+    </div>
 
     <DataToolbar
       v-model="searchQuery"
@@ -113,17 +79,32 @@
           >
             <td class="font-mono font-weight-medium">#{{ order.order_id }}</td>
             <td>{{ order.vendor_name || '—' }}</td>
-            <td class="text-medium-emphasis tabular-nums">{{ formatDate(order.order_date) }}</td>
-            <td class="text-right tabular-nums">{{ order.item_count }}</td>
-            <td>
-              <StatusBadge :label="order.status || 'Pending'" :variant="orderStatusVariant(order.status)" dot />
+            <td class="text-medium-emphasis font-mono">{{ formatDate(order.order_date) }}</td>
+            <td class="text-right font-mono">{{ order.item_count }}</td>
+            <td @click.stop>
+              <v-menu location="bottom start">
+                <template #activator="{ props: menuProps }">
+                  <button v-bind="menuProps" class="status-menu-trigger" :title="`Change status for order #${order.order_id}`">
+                    <StatusBadge :label="order.status || 'Pending'" :variant="orderStatusVariant(order.status)" dot />
+                  </button>
+                </template>
+                <v-list density="compact" min-width="140">
+                  <v-list-item
+                    v-for="s in orderStatusOptions"
+                    :key="s"
+                    :title="s"
+                    :active="(order.status || 'Pending') === s"
+                    @click="changeOrderStatus(order, s)"
+                  />
+                </v-list>
+              </v-menu>
             </td>
-            <td class="text-right tabular-nums font-weight-medium">
+            <td class="text-right font-mono font-weight-medium">
               {{ formatCurrency(order.total_cost || order.total_value) }}
             </td>
-            <td class="text-right" @click.stop>
-              <v-btn size="x-small" variant="text" icon="mdi-eye-outline" :aria-label="`View order #${order.order_id}`" title="View" @click="viewOrder(order)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete order #${order.order_id}`" title="Delete" @click="deleteOrder(order)" />
+            <td class="text-right text-no-wrap" @click.stop>
+              <v-btn size="x-small" variant="text" color="primary" icon="mdi-eye-outline" :aria-label="`View order #${order.order_id}`" title="View" @click="viewOrder(order)" />
+              <v-btn size="x-small" variant="text" color="error" icon="mdi-delete-outline" :aria-label="`Delete order #${order.order_id}`" title="Delete" @click="deleteOrder(order)" />
             </td>
           </tr>
         </tbody>
@@ -167,7 +148,16 @@
             </div>
           </div>
           <div class="d-flex align-center ga-2">
-            <StatusBadge :label="selectedOrderDetail.status || 'Pending'" dot />
+            <v-autocomplete
+              :model-value="selectedOrderDetail.status || 'Pending'"
+              :items="orderStatusOptions"
+              density="compact"
+              variant="outlined"
+              hide-details
+              style="width: 140px"
+              aria-label="Order status"
+              @update:model-value="(val) => val && changeOrderStatus(selectedOrderDetail, val)"
+            />
             <v-btn icon="mdi-close" size="small" variant="text" aria-label="Close order details" @click="detailDialog = false" />
           </div>
         </div>
@@ -217,7 +207,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '@/stores/orderStore'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -243,6 +232,8 @@ const { success, error } = useNotification()
 
 const orders = computed(() => orderStore.orders)
 const totalPages = computed(() => Math.max(1, Math.ceil((orderStore.totalItems || 0) / itemsPerPage.value)))
+
+const orderStatusOptions = ['Pending', 'Delivered', 'Cancelled']
 
 const orderStatusVariant = (status) => {
   const s = (status || '').toLowerCase()
@@ -291,6 +282,20 @@ const onSearch = () => {
   loadOrders()
 }
 
+const changeOrderStatus = async (order, newStatus) => {
+  if (!order?.order_id || !newStatus || order.status === newStatus) return
+  try {
+    const updated = await orderStore.updateOrder(order.order_id, { status: newStatus })
+    if (selectedOrderDetail.value?.order_id === order.order_id) {
+      selectedOrderDetail.value = updated
+    }
+    success(`Order #${order.order_id} marked ${newStatus}`)
+    await loadOrders()
+  } catch (err) {
+    error(err?.response?.data?.detail || err?.message || 'Failed to update order status')
+  }
+}
+
 const applyStatusFilter = (status) => {
   statusFilter.value = status
   onSearch()
@@ -326,11 +331,18 @@ onMounted(loadOrders)
   cursor: pointer;
 }
 
+.status-menu-trigger {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
 .border-top-hairline {
-  border-top: 1px solid #e4e4e7;
+  border-top: 1px solid var(--border-hairline);
 }
 
 .border-bottom-hairline {
-  border-bottom: 1px solid #e4e4e7;
+  border-bottom: 1px solid var(--border-hairline);
 }
 </style>

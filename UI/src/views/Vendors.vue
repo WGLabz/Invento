@@ -58,9 +58,9 @@
       <div v-else-if="viewMode === 'grid'" class="pa-4">
         <v-row dense>
           <v-col v-for="vendor in vendors" :key="vendor.vendor_id" cols="12" sm="6" md="4" lg="3">
-            <div class="vendor-card pa-4 h-100 d-flex flex-column">
-              <div class="d-flex align-center ga-3 mb-3">
-                <v-avatar size="40" class="vendor-avatar flex-shrink-0">
+            <div class="vendor-card pa-3 h-100 d-flex flex-column">
+              <div class="d-flex align-center ga-2 mb-2">
+                <v-avatar size="36" class="vendor-avatar comp-thumb flex-shrink-0">
                   <img
                     v-if="vendor.icon_url && !failedIcons.has(vendor.vendor_id)"
                     :src="vendor.icon_url"
@@ -74,32 +74,35 @@
                   <div class="vendor-name text-truncate" :title="vendor.vendor_name">
                     {{ vendor.vendor_name }}
                   </div>
-                  <div class="vendor-meta tabular-nums">
-                    {{ vendor.order_count || 0 }} orders · {{ formatCurrency(vendor.total_spent) }}
+                  <div class="vendor-meta font-mono">
+                    {{ formatCurrency(vendor.total_spent) }}
                   </div>
                 </div>
               </div>
 
-              <div class="vendor-details flex-grow-1 mb-3">
+              <div class="vendor-details flex-grow-1 mb-2">
                 <div v-if="vendor.contact_email" class="detail-line text-truncate">
-                  <v-icon size="13" color="#71717a">mdi-email-outline</v-icon>
+                  <v-icon size="13" class="detail-icon">mdi-email-outline</v-icon>
                   <span>{{ vendor.contact_email }}</span>
                 </div>
                 <div v-if="vendor.website" class="detail-line text-truncate">
-                  <v-icon size="13" color="#71717a">mdi-web</v-icon>
+                  <v-icon size="13" class="detail-icon">mdi-web</v-icon>
                   <span>{{ vendor.website }}</span>
                 </div>
                 <div v-if="vendor.phone_number" class="detail-line text-truncate">
-                  <v-icon size="13" color="#71717a">mdi-phone-outline</v-icon>
+                  <v-icon size="13" class="detail-icon">mdi-phone-outline</v-icon>
                   <span>{{ vendor.phone_number }}</span>
                 </div>
               </div>
 
-              <div class="d-flex ga-2 pt-2 border-top-hairline">
-                <v-btn size="x-small" variant="outlined" class="flex-grow-1" @click="openEditDialog(vendor)">
-                  Edit
-                </v-btn>
-                <v-btn size="x-small" variant="text" color="secondary" icon="mdi-delete-outline" :aria-label="`Delete ${vendor.vendor_name}`" title="Delete" @click="openDeleteDialog(vendor)" />
+              <div class="d-flex align-center justify-space-between pt-2 mt-auto border-top-hairline">
+                <span class="text-caption text-medium-emphasis font-mono">
+                  {{ vendor.order_count || 0 }} {{ (vendor.order_count || 0) === 1 ? 'order' : 'orders' }}
+                </span>
+                <div class="d-flex ga-1">
+                  <v-btn size="x-small" variant="text" color="primary" icon="mdi-pencil-outline" :aria-label="`Edit ${vendor.vendor_name}`" title="Edit" @click="openEditDialog(vendor)" />
+                  <v-btn size="x-small" variant="text" color="error" icon="mdi-delete-outline" :aria-label="`Delete ${vendor.vendor_name}`" title="Delete" @click="openDeleteDialog(vendor)" />
+                </div>
               </div>
             </div>
           </v-col>
@@ -306,6 +309,10 @@ onMounted(loadVendors)
   gap: 6px;
   font-size: 12px;
   color: var(--ink-secondary);
+}
+
+.detail-icon {
+  color: var(--ink-muted);
 }
 
 .border-top-hairline {

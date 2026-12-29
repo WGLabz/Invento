@@ -52,26 +52,27 @@
       <div v-else-if="viewMode === 'grid'" class="pa-4">
         <v-row dense>
           <v-col v-for="proj in projects" :key="proj.project_id" cols="12" sm="6" md="4" lg="3">
-            <div class="proj-card pa-4 h-100 d-flex flex-column" @click="goToDetail(proj)">
-              <div class="d-flex align-start justify-space-between ga-2 mb-3">
+            <div class="proj-card pa-3 h-100 d-flex flex-column" @click="goToDetail(proj)">
+              <div class="d-flex align-center justify-space-between ga-2 mb-2">
                 <div class="proj-icon flex-shrink-0">
-                  <v-icon size="16">
+                  <v-icon size="15">
                     {{ proj.is_yt_project ? 'mdi-youtube' : 'mdi-briefcase-outline' }}
                   </v-icon>
                 </div>
-                <StatusBadge :label="proj.status || 'CREATED'" dot />
+                <StatusBadge :label="formatStatus(proj.status)" :variant="projectStatusVariant(proj.status)" dot />
               </div>
 
               <div class="proj-title text-truncate" :title="proj.project_name">
                 {{ proj.project_name }}
               </div>
-              <p class="proj-desc flex-grow-1 mb-3">
-                {{ stripHtml(proj.description) || 'No description' }}
+              <p v-if="cleanDesc(proj)" class="proj-desc flex-grow-1 mb-2">
+                {{ cleanDesc(proj) }}
               </p>
+              <div v-else class="flex-grow-1" />
 
-              <div class="d-flex align-center justify-space-between pt-2 border-top-hairline text-caption text-medium-emphasis">
-                <span class="tabular-nums">{{ formatDate(proj.start_date) }}</span>
-                <v-icon v-if="proj.git_repository" size="14" color="#52525b">mdi-github</v-icon>
+              <div class="d-flex align-center justify-space-between pt-2 mt-2 border-top-hairline text-caption text-medium-emphasis">
+                <span class="font-mono">{{ formatDate(proj.start_date) }}</span>
+                <v-icon v-if="proj.git_repository" size="14">mdi-github</v-icon>
               </div>
             </div>
           </v-col>
@@ -98,8 +99,8 @@
           >
             <td class="font-weight-medium">{{ proj.project_name }}</td>
             <td class="text-medium-emphasis">{{ proj.is_yt_project ? 'YouTube' : 'Build' }}</td>
-            <td><StatusBadge :label="proj.status || 'CREATED'" dot /></td>
-            <td class="text-medium-emphasis tabular-nums">{{ formatDate(proj.start_date) }}</td>
+            <td><StatusBadge :label="formatStatus(proj.status)" :variant="projectStatusVariant(proj.status)" dot /></td>
+            <td class="text-medium-emphasis font-mono">{{ formatDate(proj.start_date) }}</td>
             <td class="text-right" @click.stop>
               <v-btn size="x-small" variant="text" icon="mdi-eye-outline" :aria-label="`View ${proj.project_name}`" title="View" @click="goToDetail(proj)" />
             </td>
@@ -160,6 +161,26 @@ const { success } = useNotification()
 
 const projects = computed(() => projectStore.projects)
 const totalPages = computed(() => Math.max(1, Math.ceil((projectStore.totalItems || 0) / itemsPerPage.value)))
+
+const formatStatus = (raw) => {
+  const s = String(raw || 'Created').trim()
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+}
+
+const projectStatusVariant = (raw) => {
+  const s = String(raw || '').toLowerCase()
+  if (['completed', 'complete', 'published'].includes(s)) return 'success'
+  if (['in progress', 'testing', 'planning', 'active'].includes(s)) return 'warning'
+  if (s === 'cancelled') return 'error'
+  return 'subtle'
+}
+
+const cleanDesc = (proj) => {
+  const text = stripHtml(proj?.description)
+  if (!text) return ''
+  if (text.toLowerCase() === String(proj?.project_name || '').trim().toLowerCase()) return ''
+  return text
+}
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not set'

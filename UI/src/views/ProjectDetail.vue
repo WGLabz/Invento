@@ -31,30 +31,30 @@
     <!-- Project Details -->
     <div v-else-if="project">
       <!-- Header Section -->
-      <v-row class="mb-6">
+      <v-row class="mb-3" dense>
         <v-col cols="12">
           <v-card elevation="0" class="header-card">
-            <v-card-text class="pa-6">
-              <div class="d-flex align-center justify-space-between flex-wrap ga-4">
-                <div class="d-flex align-center ga-4 flex-1-1">
-                  <v-avatar color="primary" size="56">
-                    <v-icon size="40" color="white">
-                      {{ project.is_yt_project ? 'mdi-youtube' : 'mdi-briefcase' }}
+            <v-card-text class="pa-3">
+              <div class="d-flex align-center justify-space-between flex-wrap ga-3">
+                <div class="d-flex align-center ga-3 flex-1-1 min-w-0">
+                  <v-avatar color="primary" size="38" rounded="sm">
+                    <v-icon size="20" color="white">
+                      {{ project.is_yt_project ? 'mdi-youtube' : 'mdi-briefcase-outline' }}
                     </v-icon>
                   </v-avatar>
 
-                  <div class="flex-1-1">
+                  <div class="flex-1-1 min-w-0">
                     <!-- Editable Project Name -->
-                    <div v-if="editingField === 'project_name'" class="mb-2">
+                    <div v-if="editingField === 'project_name'" class="mb-1">
                       <v-text-field v-model="editForm.project_name" density="compact" variant="outlined"
                         hide-details autofocus @blur="saveField('project_name')"
                         @keyup.enter="saveField('project_name')" @keyup.esc="cancelEdit"
                         aria-label="Edit Project Name" />
                     </div>
-                    <h1 v-else class="text-h4 font-weight-bold mb-2 editable-field" @click="startEdit('project_name')"
+                    <h1 v-else class="page-title mb-1 editable-field" @click="startEdit('project_name')"
                       tabindex="0" role="button" aria-label="Project Name, click to edit">
                       {{ project.project_name }}
-                      <v-icon size="20" class="ml-2 edit-icon">mdi-pencil</v-icon>
+                      <v-icon size="14" class="ml-1 edit-icon">mdi-pencil</v-icon>
                     </h1>
 
                     <div class="d-flex align-center ga-2 flex-wrap">
@@ -64,33 +64,23 @@
                           variant="outlined" hide-details style="min-width: 150px" @blur="saveField('status')"
                           @update:model-value="saveField('status')" aria-label="Edit Status" />
                       </div>
-                      <v-chip v-else :color="getStatusColor(project.status)" size="small" variant="elevated"
+                      <v-chip v-else :color="getStatusColor(project.status)" size="x-small" variant="tonal"
                         class="editable-chip" @click="startEdit('status')" tabindex="0" role="button"
                         aria-label="Project Status, click to edit">
                         {{ project.status || 'Not Set' }}
-                        <v-icon size="14" class="ml-1">mdi-pencil</v-icon>
+                        <v-icon size="11" class="ml-1">mdi-pencil</v-icon>
                       </v-chip>
 
-                      <v-chip v-if="project.is_yt_project" color="primary" size="small" variant="outlined">
-                        <v-icon size="16" class="mr-1">mdi-youtube</v-icon>
-                        YouTube Project
-                      </v-chip>
-
-                      <v-chip color="secondary" size="small" variant="outlined">
-                        <v-icon size="16" class="mr-1">mdi-chip</v-icon>
-                        {{ project.component_count || 0 }} Components
-                      </v-chip>
-
-                      <v-chip color="primary" size="small" variant="outlined">
-                        <v-icon size="16" class="mr-1">mdi-currency-inr</v-icon>
-                        {{ formatCurrency(project.total_cost || 0) }}
+                      <v-chip v-if="project.is_yt_project" color="primary" size="x-small" variant="outlined">
+                        <v-icon size="12" class="mr-1">mdi-youtube</v-icon>
+                        YouTube
                       </v-chip>
                     </div>
                   </div>
                 </div>
 
                 <div class="d-flex ga-2">
-                  <v-btn color="error" prepend-icon="mdi-delete" variant="outlined" @click="deleteProject"
+                  <v-btn color="error" size="small" prepend-icon="mdi-delete-outline" variant="outlined" @click="deleteProject"
                     aria-label="Delete Project">
                     Delete
                   </v-btn>
@@ -102,18 +92,18 @@
       </v-row>
 
       <!-- Main Content -->
-      <v-row>
+      <v-row dense>
         <!-- Left Column -->
         <v-col cols="12" md="8">
           <!-- Description Section -->
-          <v-card elevation="0" class="content-card mb-6">
-            <v-card-title class="pa-6 pb-4">
+          <v-card elevation="0" class="content-card mb-3">
+            <v-card-title class="px-4 py-2">
               <div class="d-flex align-center justify-space-between">
                 <div class="d-flex align-center">
-                  <v-icon size="24" class="mr-2">mdi-text-box</v-icon>
-                  <span class="text-h6 font-weight-bold">Description</span>
+                  <v-icon size="16" class="mr-2">mdi-text-box-outline</v-icon>
+                  <span class="text-body-2 font-weight-semibold">Description</span>
                 </div>
-                <v-btn size="small" variant="text" prepend-icon="mdi-pencil" @click="startEdit('description')"
+                <v-btn size="x-small" variant="text" prepend-icon="mdi-pencil" @click="startEdit('description')"
                   aria-label="Edit Description">
                   Edit
                 </v-btn>
@@ -413,55 +403,21 @@
 
       </v-row>
 
-      <!-- COMPONENTS SECTION WITH COMPACT HEADER -->
-      <v-row class="mb-5">
-        <v-col cols="12">
-          <div class="components-header-section">
-            <div class="d-flex align-center justify-space-between ga-3">
-              <!-- Compact Stats Card -->
-              <v-card class="component-header-card" elevation="0">
-                <v-card-text class="pa-3">
-                  <div class="component-stats-grid">
-                    <div class="stat-item">
-                      <div class="stat-icon">
-                        <v-icon size="24" color="secondary">mdi-chip</v-icon>
-                      </div>
-                      <div class="stat-content">
-                        <div class="stat-label">Components</div>
-                        <div class="stat-value">{{ componentsUsed.length }}</div>
-                      </div>
-                    </div>
-                    <v-divider vertical class="mx-2" />
-                    <div class="stat-item">
-                      <div class="stat-icon">
-                        <v-icon size="24" color="primary">mdi-currency-inr</v-icon>
-                      </div>
-                      <div class="stat-content">
-                        <div class="stat-label"> </div>
-                        <div class="stat-value">{{ formatCurrencyShort(project.total_cost || 0) }}</div>
-                      </div>
-                    </div>
-                  </div>
-                </v-card-text>
-              </v-card>
-
-              <v-spacer />
-
-              <!-- Add Button & Search -->
-              <div class="d-flex align-center ga-2">
-                <v-btn icon size="large" color="primary" variant="flat" class="add-component-btn"
-                  @click="showAddDialog = true" aria-label="Add New Component">
-                  <v-icon>mdi-plus</v-icon>
-                </v-btn>
-
-                <v-text-field v-model="componentSearch" density="compact" variant="outlined" label="Search..."
-                  prepend-inner-icon="mdi-magnify" single-line hide-details clearable style="width: 200px;"
-                  aria-label="Search Components" />
-              </div>
-            </div>
-          </div>
-        </v-col>
-      </v-row>
+      <!-- COMPONENTS SECTION TOOLBAR -->
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2 mt-3 mb-2">
+        <div class="d-flex align-center ga-2">
+          <span class="text-body-2 font-weight-semibold">Components</span>
+          <span class="text-caption text-medium-emphasis font-mono">({{ componentsUsed.length }})</span>
+        </div>
+        <div class="d-flex align-center ga-2">
+          <v-text-field v-model="componentSearch" density="compact" variant="outlined" placeholder="Search components..."
+            prepend-inner-icon="mdi-magnify" single-line hide-details clearable style="width: 220px;"
+            aria-label="Search Components" />
+          <v-btn size="small" color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true" aria-label="Add New Component">
+            Add component
+          </v-btn>
+        </div>
+      </div>
 
       <!-- ADD COMPONENT DIALOG - COMPACT VERSION -->
       <v-dialog v-model="showAddDialog" max-width="520" class="add-component-dialog">

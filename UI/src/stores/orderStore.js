@@ -79,6 +79,23 @@ export const useOrderStore = defineStore("order", () => {
     }
   };
 
+  const updateOrder = async (order_id, data) => {
+    loading.value = true;
+    error.value = null;
+    try {
+      const res = await orderService.updateOrder(order_id, data);
+      const idx = orders.value.findIndex((o) => o.order_id === order_id);
+      if (idx !== -1) orders.value[idx] = { ...orders.value[idx], ...res };
+      if (currentOrder.value?.order_id === order_id) currentOrder.value = res;
+      return res;
+    } catch (err) {
+      error.value = err.message;
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  };
+
   const deleteOrder = async (order_id) => {
     loading.value = true;
     error.value = null;
@@ -104,6 +121,7 @@ export const useOrderStore = defineStore("order", () => {
     fetchOrdersMeta,
     fetchOrder,
     createOrder,
+    updateOrder,
     deleteOrder,
   };
 });
