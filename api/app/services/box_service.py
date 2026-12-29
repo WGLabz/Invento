@@ -1,10 +1,12 @@
+from urllib.parse import quote
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models import Box, Component
 from app.schemas.box import BoxCreate, BoxMeta, BoxOut, BoxUpdate
-from app.utils.files import decode_base64_optional, escape_like
+from app.utils.files import delete_image_from_disk, escape_like, process_and_save_image
 
 
 def _box_to_out(box: Box, component_count: int = 0) -> BoxOut:
@@ -17,6 +19,7 @@ def _box_to_out(box: Box, component_count: int = 0) -> BoxOut:
         box_qr_filename=box.box_qr_filename,
         qr_url=(
             f"/api/v1/images/boxes/{box.box_id}"
+            + (f"?v={quote(box.box_qr_filename, safe='')}" if box.box_qr_filename else "")
             if box.box_qr_file_type or box.box_qr_filename
             else None
         ),
@@ -92,13 +95,14 @@ def create_box(db: Session, payload: BoxCreate) -> BoxOut:
         existing = db.scalar(select(Box).where(Box.box_code == payload.box_code))
         if existing:
             raise ConflictError(f"Box code '{payload.box_code}' already exists")
+    # QR codes are generated on the fly in the UI; do not persist QR image blobs.
     box = Box(
         box_label=payload.box_label,
         box_code=payload.box_code,
         box_size=payload.box_size,
-        box_qr_file_type=payload.box_qr_file_type,
-        box_qr_filename=payload.box_qr_filename,
-        box_qr_content=decode_base64_optional(payload.box_qr_content_base64),
+        box_qr_file_type=None,
+        box_qr_filename=None,
+        box_qr_content=None,
     )
     db.add(box)
     db.commit()
@@ -117,11 +121,39 @@ def update_box(db: Session, box_id: int, payload: BoxUpdate) -> BoxOut:
         )
         if existing:
             raise ConflictError(f"Box code '{data['box_code']}' already exists")
+    old_filename = box.box_qr_filename
+    new_filename: str | None = None
+    replace_or_clear_qr = False
     if "box_qr_content_base64" in data:
-        box.box_qr_content = decode_base64_optional(data.pop("box_qr_content_base64"))
+        raw_b64 = data.pop("box_qr_content_base64")
+        replace_or_clear_qr = True
+        if raw_b64:
+            declared_ext = data.get("box_qr_file_type") or box.box_qr_file_type
+            new_filename, final_ext = process_and_save_image(
+                "boxes", box_id, raw_b64, declared_ext
+            )
+            box.box_qr_filename = new_filename
+            box.box_qr_file_type = final_ext
+            box.box_qr_content = None
+            data.pop("box_qr_filename", None)
+            data.pop("box_qr_file_type", None)
+        else:
+            box.box_qr_filename = None
+            box.box_qr_file_type = None
+            box.box_qr_content = None
+            data.pop("box_qr_filename", None)
+            data.pop("box_qr_file_type", None)
     for field, value in data.items():
         setattr(box, field, value)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_filename:
+            delete_image_from_disk("boxes", new_filename)
+        raise
+    if replace_or_clear_qr and old_filename and old_filename != new_filename:
+        delete_image_from_disk("boxes", old_filename)
     db.refresh(box)
     cnt = db.scalar(select(func.count(Component.component_id)).where(Component.box_id == box_id))
     return _box_to_out(box, int(cnt or 0))
@@ -136,5 +168,8 @@ def delete_box(db: Session, box_id: int) -> None:
     )
     if in_use is not None:
         raise ConflictError("Cannot delete box with assigned components")
+    old_filename = box.box_qr_filename
     db.delete(box)
     db.commit()
+    if old_filename:
+        delete_image_from_disk("boxes", old_filename)

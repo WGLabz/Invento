@@ -1,12 +1,13 @@
 [project]
 name = "invento-api"
-version = "0.2.0"
+version = "0.2.3"
 description = "Invento Inventory Management System REST API & MCP server"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
     "fastapi>=0.115",
     "mcp>=1.8,<2",
+    "pillow>=11.0",
     "psycopg[binary]>=3.2",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",

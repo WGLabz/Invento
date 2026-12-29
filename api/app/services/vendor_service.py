@@ -1,10 +1,12 @@
+from urllib.parse import quote
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models import Order, Vendor
 from app.schemas.vendor import VendorCreate, VendorMeta, VendorOut, VendorUpdate
-from app.utils.files import decode_base64_optional, escape_like
+from app.utils.files import delete_image_from_disk, escape_like, process_and_save_image
 
 
 def _vendor_to_out(v: Vendor, order_count: int = 0, total_spent: float = 0.0) -> VendorOut:
@@ -18,6 +20,7 @@ def _vendor_to_out(v: Vendor, order_count: int = 0, total_spent: float = 0.0) ->
         vendor_icon_type=v.vendor_icon_type,
         icon_url=(
             f"/api/v1/images/vendors/{v.vendor_id}"
+            + (f"?v={quote(v.vendor_icon_name, safe='')}" if v.vendor_icon_name else "")
             if v.vendor_icon_type or v.vendor_icon_name
             else None
         ),
@@ -111,10 +114,31 @@ def create_vendor(db: Session, payload: VendorCreate) -> VendorOut:
         phone_number=payload.phone_number,
         vendor_icon_name=payload.vendor_icon_name,
         vendor_icon_type=payload.vendor_icon_type,
-        vendor_icon_content=decode_base64_optional(payload.vendor_icon_content_base64),
+        vendor_icon_content=None,
     )
     db.add(vendor)
-    db.commit()
+    db.flush()
+    new_filename: str | None = None
+    if payload.vendor_icon_content_base64:
+        try:
+            new_filename, final_ext = process_and_save_image(
+                "vendors",
+                vendor.vendor_id,
+                payload.vendor_icon_content_base64,
+                payload.vendor_icon_type,
+            )
+            vendor.vendor_icon_name = new_filename
+            vendor.vendor_icon_type = final_ext
+        except Exception:
+            db.rollback()
+            raise
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_filename:
+            delete_image_from_disk("vendors", new_filename)
+        raise
     db.refresh(vendor)
     return _vendor_to_out(vendor, 0, 0.0)
 
@@ -124,13 +148,39 @@ def update_vendor(db: Session, vendor_id: int, payload: VendorUpdate) -> VendorO
     if not vendor:
         raise NotFoundError(f"Vendor {vendor_id} not found")
     data = payload.model_dump(exclude_unset=True)
+    old_filename = vendor.vendor_icon_name
+    new_filename: str | None = None
+    replace_or_clear_icon = False
     if "vendor_icon_content_base64" in data:
-        vendor.vendor_icon_content = decode_base64_optional(
-            data.pop("vendor_icon_content_base64")
-        )
+        raw_b64 = data.pop("vendor_icon_content_base64")
+        replace_or_clear_icon = True
+        if raw_b64:
+            declared_ext = data.get("vendor_icon_type") or vendor.vendor_icon_type
+            new_filename, final_ext = process_and_save_image(
+                "vendors", vendor_id, raw_b64, declared_ext
+            )
+            vendor.vendor_icon_name = new_filename
+            vendor.vendor_icon_type = final_ext
+            vendor.vendor_icon_content = None
+            data.pop("vendor_icon_name", None)
+            data.pop("vendor_icon_type", None)
+        else:
+            vendor.vendor_icon_name = None
+            vendor.vendor_icon_type = None
+            vendor.vendor_icon_content = None
+            data.pop("vendor_icon_name", None)
+            data.pop("vendor_icon_type", None)
     for field, value in data.items():
         setattr(vendor, field, value)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_filename:
+            delete_image_from_disk("vendors", new_filename)
+        raise
+    if replace_or_clear_icon and old_filename and old_filename != new_filename:
+        delete_image_from_disk("vendors", old_filename)
     db.refresh(vendor)
     return get_vendor(db, vendor_id)
 
@@ -142,5 +192,8 @@ def delete_vendor(db: Session, vendor_id: int) -> None:
     in_use = db.scalar(select(Order.order_id).where(Order.vendor_id == vendor_id).limit(1))
     if in_use is not None:
         raise ConflictError("Cannot delete vendor with existing orders")
+    old_filename = vendor.vendor_icon_name
     db.delete(vendor)
     db.commit()
+    if old_filename:
+        delete_image_from_disk("vendors", old_filename)

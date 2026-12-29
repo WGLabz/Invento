@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models import Box, Component, Vendor
+from app.utils.files import resolve_image_path
 
 router = APIRouter(prefix="/images", tags=["images"])
 
@@ -45,14 +46,38 @@ def _image_response(request: Request, content: bytes, ext: str | None) -> Respon
     return Response(content=content, media_type=media_type, headers=headers)
 
 
+def _serve_entity_image(
+    request: Request,
+    subdir: str,
+    stored_filename: str | None,
+    db_content: bytes | None,
+    ext: str | None,
+    not_found_detail: str,
+) -> Response:
+    disk_path = resolve_image_path(subdir, stored_filename)
+    if disk_path and disk_path.is_file():
+        file_ext = disk_path.suffix.lower().lstrip(".") or ext
+        return _image_response(request, disk_path.read_bytes(), file_ext)
+    if db_content:
+        return _image_response(request, db_content, ext)
+    raise HTTPException(status_code=404, detail=not_found_detail)
+
+
 @router.get("/components/{component_id}")
 def get_component_image(
     component_id: int, request: Request, db: Session = Depends(get_db)
 ) -> Response:
     comp = db.get(Component, component_id)
-    if not comp or not comp.image_content:
+    if not comp:
         raise HTTPException(status_code=404, detail="Component image not found")
-    return _image_response(request, comp.image_content, comp.image_type)
+    return _serve_entity_image(
+        request,
+        "components",
+        comp.imaeg_name,
+        comp.image_content,
+        comp.image_type,
+        "Component image not found",
+    )
 
 
 @router.get("/boxes/{box_id}")
@@ -60,9 +85,16 @@ def get_box_qr_image(
     box_id: int, request: Request, db: Session = Depends(get_db)
 ) -> Response:
     box = db.get(Box, box_id)
-    if not box or not box.box_qr_content:
+    if not box:
         raise HTTPException(status_code=404, detail="Box QR image not found")
-    return _image_response(request, box.box_qr_content, box.box_qr_file_type)
+    return _serve_entity_image(
+        request,
+        "boxes",
+        box.box_qr_filename,
+        box.box_qr_content,
+        box.box_qr_file_type,
+        "Box QR image not found",
+    )
 
 
 @router.get("/vendors/{vendor_id}")
@@ -70,9 +102,16 @@ def get_vendor_icon(
     vendor_id: int, request: Request, db: Session = Depends(get_db)
 ) -> Response:
     vendor = db.get(Vendor, vendor_id)
-    if not vendor or not vendor.vendor_icon_content:
+    if not vendor:
         raise HTTPException(status_code=404, detail="Vendor icon not found")
-    return _image_response(request, vendor.vendor_icon_content, vendor.vendor_icon_type)
+    return _serve_entity_image(
+        request,
+        "vendors",
+        vendor.vendor_icon_name,
+        vendor.vendor_icon_content,
+        vendor.vendor_icon_type,
+        "Vendor icon not found",
+    )
 
 
 @router.get("/{filename}")

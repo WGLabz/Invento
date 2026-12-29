@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.orm import Session
 
@@ -23,7 +25,7 @@ from app.schemas.component import (
     GeneralUsageOut,
     PurchaseHistoryItem,
 )
-from app.utils.files import decode_base64_optional, escape_like
+from app.utils.files import delete_image_from_disk, escape_like, process_and_save_image
 
 
 def _stock_subqueries():
@@ -67,6 +69,7 @@ def _to_out(comp: Component, cat_name, box_label, box_code, purchased, used, avg
         image_type=comp.image_type,
         filename=(
             f"/api/v1/images/components/{comp.component_id}"
+            + (f"?v={quote(comp.imaeg_name, safe='')}" if comp.imaeg_name else "")
             if comp.image_type or comp.imaeg_name
             else None
         ),
@@ -226,10 +229,31 @@ def create_component(db: Session, payload: ComponentCreate) -> ComponentOut:
         box_id=payload.box_id,
         imaeg_name=payload.imaeg_name,
         image_type=payload.image_type,
-        image_content=decode_base64_optional(payload.image_content_base64),
+        image_content=None,
     )
     db.add(comp)
-    db.commit()
+    db.flush()
+    new_filename: str | None = None
+    if payload.image_content_base64:
+        try:
+            new_filename, final_ext = process_and_save_image(
+                "components",
+                comp.component_id,
+                payload.image_content_base64,
+                payload.image_type,
+            )
+            comp.imaeg_name = new_filename
+            comp.image_type = final_ext
+        except Exception:
+            db.rollback()
+            raise
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_filename:
+            delete_image_from_disk("components", new_filename)
+        raise
     db.refresh(comp)
     return get_component(db, comp.component_id)
 
@@ -242,11 +266,41 @@ def update_component(
         raise NotFoundError(f"Component {component_id} not found")
     data = payload.model_dump(exclude_unset=True)
     _validate_component_refs(db, data.get("category_id"), data.get("box_id"))
+    old_filename = comp.imaeg_name
+    new_filename: str | None = None
+    replace_or_clear_image = False
+
     if "image_content_base64" in data:
-        comp.image_content = decode_base64_optional(data.pop("image_content_base64"))
+        raw_b64 = data.pop("image_content_base64")
+        replace_or_clear_image = True
+        if raw_b64:
+            declared_ext = data.get("image_type") or comp.image_type
+            new_filename, final_ext = process_and_save_image(
+                "components", component_id, raw_b64, declared_ext
+            )
+            comp.imaeg_name = new_filename
+            comp.image_type = final_ext
+            comp.image_content = None
+            data.pop("imaeg_name", None)
+            data.pop("image_type", None)
+        else:
+            comp.imaeg_name = None
+            comp.image_type = None
+            comp.image_content = None
+            data.pop("imaeg_name", None)
+            data.pop("image_type", None)
+
     for field, value in data.items():
         setattr(comp, field, value)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_filename:
+            delete_image_from_disk("components", new_filename)
+        raise
+    if replace_or_clear_image and old_filename and old_filename != new_filename:
+        delete_image_from_disk("components", old_filename)
     return get_component(db, component_id)
 
 
@@ -271,8 +325,11 @@ def delete_component(db: Session, component_id: int) -> None:
     )
     if in_usage is not None:
         raise ConflictError("Cannot delete component with usage history")
+    old_filename = comp.imaeg_name
     db.delete(comp)
     db.commit()
+    if old_filename:
+        delete_image_from_disk("components", old_filename)
 
 
 def delete_general_usage(db: Session, component_id: int, usage_id: int) -> None:

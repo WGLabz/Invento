@@ -15,7 +15,11 @@ class BoxCreate(BoxBase):
 
 class BoxUpdate(BaseModel):
     box_label: str | None = Field(default=None, min_length=1, max_length=255)
+    box_code: str | None = Field(default=None, max_length=100)
     box_size: str | None = Field(default=None, max_length=10)
+    box_qr_file_type: str | None = None
+    box_qr_filename: str | None = None
+    box_qr_content_base64: str | None = None
 
 
 class BoxOut(BoxBase):
