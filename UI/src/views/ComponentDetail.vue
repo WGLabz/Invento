@@ -135,7 +135,7 @@
                 </div>
                 <v-chip size="small" color="warning" variant="tonal">Minimum</v-chip>
               </div>
-              <div class="text-h5 font-weight-bold mb-1">{{ stock.min_stock_level || 10 }}</div>
+              <div class="text-h5 font-weight-bold mb-1">{{ stock.min_stock_level ?? 1 }}</div>
               <div class="text-caption text-medium-emphasis">Min Stock Level</div>
             </v-card-text>
           </v-card>
@@ -414,7 +414,30 @@
 
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Min Stock Level</div>
-                  <div class="info-value font-weight-medium">{{ stock.min_stock_level || 10 }} units</div>
+                  <div v-if="editingField === 'min_stock_level'">
+                    <v-text-field
+                      v-model.number="editForm.min_stock_level"
+                      type="number"
+                      min="0"
+                      step="1"
+                      density="comfortable"
+                      variant="outlined"
+                      hide-details
+                      autofocus
+                      @blur="saveField('min_stock_level')"
+                      @keyup.enter="saveField('min_stock_level')"
+                      @keyup.esc="cancelEdit"
+                    />
+                  </div>
+                  <div
+                    v-else
+                    class="info-value editable-date font-weight-medium"
+                    @click="startEdit('min_stock_level')"
+                    tabindex="0"
+                  >
+                    {{ stock.min_stock_level ?? 1 }} units
+                    <v-icon size="14" class="ml-1">mdi-pencil</v-icon>
+                  </div>
                 </div>
 
                 <div class="info-item mb-4">
@@ -452,8 +475,13 @@
                 </div>
                 <v-progress-linear :model-value="stockPercentage" :color="getStockLevelColor()" height="8" rounded />
               </div>
-              <div class="text-body-2 text-medium-emphasis text-center">
-                {{ stock.stock }} of {{ stock.stock + (stock.min_stock_level || 10) }} units
+              <div class="text-body-2 text-medium-emphasis text-center mb-2">
+                {{ stock.stock }} of {{ stock.total_purchased || 0 }} purchased remaining
+              </div>
+              <div class="text-center">
+                <v-chip size="small" :color="getStockLevelColor()" variant="tonal">
+                  Min {{ stock.min_stock_level ?? 1 }} · {{ stockStatusText }}
+                </v-chip>
               </div>
             </v-card-text>
           </v-card>
@@ -582,8 +610,19 @@ const totalValue = computed(() => {
 
 const stockPercentage = computed(() => {
   if (!stock.value) return 0
-  const max = stock.value.stock + (stock.value.min_stock_level || 10)
-  return Math.round((stock.value.stock / max) * 100)
+  const purchased = Number(stock.value.total_purchased || 0)
+  if (purchased <= 0) return 0
+  const pct = Math.round((Number(stock.value.stock || 0) / purchased) * 100)
+  return Math.max(0, Math.min(100, pct))
+})
+
+const stockStatusText = computed(() => {
+  if (!stock.value) return 'No Stock'
+  const qty = Number(stock.value.stock || 0)
+  const min = Number(stock.value.min_stock_level ?? 1)
+  if (qty <= 0) return 'No Stock'
+  if (qty <= min) return 'Low Stock'
+  return 'In Stock'
 })
 
 // Helper functions
@@ -724,10 +763,9 @@ const getStatusIcon = (status) => {
 }
 
 const getStockLevelColor = () => {
-  if (stockPercentage.value >= 75) return 'success'
-  if (stockPercentage.value >= 50) return 'info'
-  if (stockPercentage.value >= 25) return 'warning'
-  return 'error'
+  if (stockStatusText.value === 'No Stock') return 'error'
+  if (stockStatusText.value === 'Low Stock') return 'warning'
+  return 'success'
 }
 
 const formatCurrency = (value) => {
@@ -745,7 +783,8 @@ const startEdit = (field) => {
   editForm.value = {
     ...stock.value,
     category_id: stock.value.category_id,
-    box_id: stock.value.box_id
+    box_id: stock.value.box_id,
+    min_stock_level: stock.value.min_stock_level ?? 1
   }
   originalValues.value[field] = stock.value[field]
 }
@@ -756,14 +795,20 @@ const cancelEdit = () => {
 }
 
 const saveField = async (field) => {
-  if (editForm.value[field] === originalValues.value[field]) {
+  let value = editForm.value[field]
+  if (field === 'min_stock_level') {
+    value = Math.max(0, Math.floor(Number(value ?? 1)))
+    if (Number.isNaN(value)) value = 1
+    editForm.value[field] = value
+  }
+  if (value === originalValues.value[field]) {
     cancelEdit()
     return
   }
 
   try {
     saving.value = true
-    const updateData = { [field]: editForm.value[field] }
+    const updateData = { [field]: value }
 
     await stockStore.updateComponent(stock.value.component_id ?? stock.value.id, updateData)
 

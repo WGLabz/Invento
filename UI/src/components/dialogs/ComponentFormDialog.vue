@@ -99,6 +99,19 @@
               </BaseFormField>
             </v-col>
 
+            <!-- Min Stock Level -->
+            <v-col cols="12" class="mt-4">
+              <BaseFormField label="Min Stock Level" helper-text="Alert as Low Stock at or below this quantity (default 1)">
+                <v-text-field v-model.number="form.min_stock_level" type="number" min="0" step="1"
+                  :rules="[v => v === '' || v === null || Number(v) >= 0 || 'Must be 0 or greater']"
+                  variant="outlined" density="comfortable" hide-details placeholder="1" rounded="lg">
+                  <template #prepend-inner>
+                    <v-icon size="20" color="primary">mdi-alert-outline</v-icon>
+                  </template>
+                </v-text-field>
+              </BaseFormField>
+            </v-col>
+
             <!-- Description -->
             <v-col cols="12" class="mt-4">
               <BaseFormField label="Description" helper-text="Add any additional details">
@@ -159,6 +172,7 @@ const form = ref({
   name: '',
   category_id: null,
   box_id: null,
+  min_stock_level: 1,
   description: '',
   image_content: null,
   image_type: null,
@@ -219,6 +233,7 @@ const resetForm = () => {
     name: '',
     category_id: null,
     box_id: null,
+    min_stock_level: 1,
     description: '',
     image_content: null,
     image_type: null,
@@ -254,6 +269,7 @@ watch(() => props.componentItem, (item) => {
       name: item.name || '',
       category_id: item.category_id || null,
       box_id: item.box_id || null,
+      min_stock_level: item.min_stock_level ?? 1,
       description: item.description || '',
       image_content: null,
       image_type: item.image_type || null,
@@ -290,6 +306,7 @@ const handleSubmit = async () => {
       name: form.value.name,
       category_id: form.value.category_id,
       box_id: form.value.box_id,
+      min_stock_level: Math.max(0, Math.floor(Number(form.value.min_stock_level ?? 1) || 0)),
       description: form.value.description || ''
     }
 

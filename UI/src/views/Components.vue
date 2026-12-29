@@ -35,7 +35,7 @@
         <KpiCard
           label="Low stock"
           :value="stockGist.low_stock"
-          meta="Below 10 units"
+          meta="At or below min stock"
           icon="mdi-alert-outline"
         />
       </v-col>
@@ -104,7 +104,7 @@
             <td class="text-right tabular-nums font-weight-medium">{{ item.stock }}</td>
             <td class="text-right tabular-nums d-none d-sm-table-cell">{{ formatCurrency(item.avg_unit_price) }}</td>
             <td>
-              <StatusBadge :label="stockBadge(item.stock).label" :variant="stockBadge(item.stock).variant" dot />
+              <StatusBadge :label="stockBadge(item.stock, item.min_stock_level).label" :variant="stockBadge(item.stock, item.min_stock_level).variant" dot />
             </td>
             <td class="text-right text-no-wrap" @click.stop>
               <v-btn
@@ -340,10 +340,11 @@ const stocks = computed(() => stockStore.stocks)
 const stockGist = computed(() => stockStore.stockGist || { total_items: 0, in_stock: 0, low_stock: 0, no_stock: 0 })
 const totalPages = computed(() => Math.max(1, Math.ceil((stockStore.totalItems || 0) / itemsPerPage.value)))
 
-const stockBadge = (stock) => {
+const stockBadge = (stock, minStockLevel = 1) => {
   const qty = Number(stock || 0)
+  const min = Number(minStockLevel ?? 1)
   if (qty <= 0) return { label: 'No Stock', variant: 'error' }
-  if (qty < 10) return { label: 'Low Stock', variant: 'warning' }
+  if (qty <= min) return { label: 'Low Stock', variant: 'warning' }
   return { label: 'In Stock', variant: 'success' }
 }
 
