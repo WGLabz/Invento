@@ -154,9 +154,8 @@
 
     <VendorFormDialog
       v-model="formDialog"
-      :vendor="selectedVendor"
-      :mode="formMode"
-      @saved="handleSaved"
+      :vendor-item="selectedVendor"
+      @success="handleSaved"
     />
     <DeleteConfirmDialog
       v-model="deleteDialog"

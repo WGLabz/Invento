@@ -127,9 +127,8 @@
 
     <BoxFormDialog
       v-model="formDialog"
-      :box="selectedBox"
-      :mode="formMode"
-      @saved="handleSaved"
+      :box-item="selectedBox"
+      @success="handleSaved"
     />
     <DeleteConfirmDialog
       v-model="deleteDialog"

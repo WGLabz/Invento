@@ -77,9 +77,8 @@
 
     <CategoryFormDialog
       v-model="formDialog"
-      :category="selectedCategory"
-      :mode="formMode"
-      @saved="handleSaved"
+      :category-item="selectedCategory"
+      @success="handleSaved"
     />
     <DeleteConfirmDialog
       v-model="deleteDialog"

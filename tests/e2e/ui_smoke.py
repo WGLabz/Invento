@@ -87,6 +87,22 @@ def run() -> None:
             assert page.locator(".v-dialog .v-autocomplete").count() >= 1
             page.keyboard.press("Escape")
 
+        # 2b. Edit dialogs open in edit mode (not "Add New")
+        for route, btn_sel, expected in (
+            ("/vendors", ".vendor-card button[title='Edit']", "Edit Vendor"),
+            ("/boxes", ".box-card button[title='Edit']", "Edit"),
+            ("/categories", "table tbody tr button[title='Edit']", "Edit"),
+        ):
+            page.goto(f"{BASE}{route}", wait_until="networkidle", timeout=20000)
+            page.wait_for_timeout(300)
+            if page.locator(btn_sel).count() > 0:
+                page.locator(btn_sel).first.click()
+                page.wait_for_timeout(300)
+                dlg_text = page.locator(".v-dialog").inner_text()
+                assert expected in dlg_text, f"{route}: expected '{expected}' in dialog, got: {dlg_text[:80]}"
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(150)
+
         # 3. Dark mode persistence & route overflow/theme checks
         page.goto(f"{BASE}/settings", wait_until="networkidle", timeout=20000)
         page.wait_for_timeout(200)

@@ -205,6 +205,7 @@ function extractFilenameFromUrl(url) {
 
 watch(() => props.vendorItem, async (val) => {
   if (val) {
+    const imgUrl = val.icon_url || val.filename || '';
     form.value = {
       vendorname: val.vendor_name || '',
       website: val.website || '',
@@ -213,16 +214,16 @@ watch(() => props.vendorItem, async (val) => {
       vendor_icon_name: val.vendor_icon_name || '',
       vendor_icon_type: val.vendor_icon_type || '',
       vendor_icon_content: val.vendor_icon_content || '',
-      filename: val.filename || ''
+      filename: imgUrl
     };
 
-    if (val.filename && !val.vendor_icon_content) {
+    if (imgUrl && !val.vendor_icon_content) {
       try {
-        const response = await fetch(val.filename);
+        const response = await fetch(imgUrl);
         const blob = await response.blob();
         const reader = new FileReader();
         reader.onload = (e) => {
-          const filename = extractFilenameFromUrl(val.filename);
+          const filename = extractFilenameFromUrl(imgUrl);
           form.value.vendor_icon_content = e.target.result.split(',')[1];
           form.value.vendor_icon_type = blob.type.split('/')[1] || blob.type;
           form.value.vendor_icon_name = filename;
@@ -247,14 +248,15 @@ watch(() => props.vendorItem, async (val) => {
   } else {
     resetForm();
   }
-});
+}, { immediate: true });
 
 const displayedIcon = computed(() => {
   if (form.value.vendor_icon_content && form.value.vendor_icon_type) {
     return `data:image/${form.value.vendor_icon_type};base64,${form.value.vendor_icon_content}`;
   }
-  if (props.vendorItem && props.vendorItem.filename) {
-    return props.vendorItem.filename;
+  const existingUrl = props.vendorItem?.icon_url || props.vendorItem?.filename;
+  if (existingUrl) {
+    return existingUrl;
   }
   return '/default-vendor.png';
 });

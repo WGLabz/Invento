@@ -124,9 +124,8 @@
 
     <ProjectFormDialog
       v-model="formDialog"
-      :project="selectedProject"
-      :mode="formMode"
-      @saved="handleSaved"
+      :project-item="selectedProject"
+      @success="handleSaved"
     />
 
   </v-container>
