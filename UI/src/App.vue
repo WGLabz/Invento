@@ -62,7 +62,8 @@ const onLogout = async () => {
 }
 
 const onAuthRequired = () => {
-  if (authEnabled.value && !isAuthenticated.value) {
+  if (authEnabled.value) {
+    isAuthenticated.value = false
     needsLogin.value = true
   }
 }

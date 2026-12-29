@@ -126,7 +126,7 @@
             <td><StatusBadge :label="proj.status || 'CREATED'" dot /></td>
             <td class="text-medium-emphasis tabular-nums">{{ formatDate(proj.start_date) }}</td>
             <td class="text-right" @click.stop>
-              <v-btn size="x-small" variant="text" icon="mdi-eye-outline" @click="goToDetail(proj)" />
+              <v-btn size="x-small" variant="text" icon="mdi-eye-outline" :aria-label="`View ${proj.project_name}`" title="View" @click="goToDetail(proj)" />
             </td>
           </tr>
         </tbody>

@@ -22,6 +22,7 @@
         variant="text"
         icon
         size="small"
+        aria-label="Close notification"
         @click="notificationStore.hideNotification()"
       >
         <v-icon>mdi-close</v-icon>

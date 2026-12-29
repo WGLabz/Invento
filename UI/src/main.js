@@ -14,7 +14,6 @@ import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseSnackbar from '@/components/base/BaseSnackbar.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
 import BaseLoading from '@/components/base/BaseLoading.vue'
-import '@mdi/font/css/materialdesignicons.css'
 
 const app = createApp(App)
 const pinia = createPinia()

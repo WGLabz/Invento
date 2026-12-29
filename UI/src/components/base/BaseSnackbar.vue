@@ -22,6 +22,7 @@
         icon="mdi-close"
         size="small"
         variant="text"
+        aria-label="Close notification"
         @click="isOpen = false"
       />
     </template>

@@ -91,6 +91,7 @@
                     icon
                     size="small"
                     variant="text"
+                    aria-label="Open repository in new tab"
                     :href="formData.git_repository"
                     target="_blank"
                     @click.stop

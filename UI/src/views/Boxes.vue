@@ -102,8 +102,8 @@
                   {{ box.component_count || 0 }} items
                 </span>
                 <div class="d-flex ga-1">
-                  <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(box)" />
-                  <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(box)" />
+                  <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" :aria-label="`Edit ${box.box_label}`" title="Edit" @click="openEditDialog(box)" />
+                  <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete ${box.box_label}`" title="Delete" @click="openDeleteDialog(box)" />
                 </div>
               </div>
             </div>
@@ -129,8 +129,8 @@
             <td><StatusBadge :label="box.box_size || 'Std'" variant="subtle" /></td>
             <td class="text-right tabular-nums">{{ box.component_count || 0 }}</td>
             <td class="text-right">
-              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(box)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(box)" />
+              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" :aria-label="`Edit ${box.box_label}`" title="Edit" @click="openEditDialog(box)" />
+              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete ${box.box_label}`" title="Delete" @click="openDeleteDialog(box)" />
             </td>
           </tr>
         </tbody>

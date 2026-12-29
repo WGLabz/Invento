@@ -25,6 +25,7 @@
           icon="mdi-close"
           variant="text"
           size="small"
+          aria-label="Close dialog"
           class="base-dialog__close"
           @click="handleClose"
         />

@@ -79,8 +79,8 @@
               <StatusBadge :label="(cat.component_count || 0) > 0 ? 'Active' : 'Empty'" dot />
             </td>
             <td class="text-right">
-              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(cat)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(cat)" />
+              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" :aria-label="`Edit ${cat.category_name}`" title="Edit" @click="openEditDialog(cat)" />
+              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete ${cat.category_name}`" title="Delete" @click="openDeleteDialog(cat)" />
             </td>
           </tr>
         </tbody>

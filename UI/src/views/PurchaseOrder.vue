@@ -67,7 +67,7 @@
                   </template>
                 </v-autocomplete>
 
-                <v-btn icon="mdi-plus" color="primary" @click="openVendorDialog" rounded="0" density="comfortable" />
+                <v-btn icon="mdi-plus" color="primary" aria-label="Add vendor" title="Add vendor" @click="openVendorDialog" rounded="0" density="comfortable" />
               </div>
             </v-col>
 
@@ -147,7 +147,7 @@
                     </template>
                   </v-autocomplete>
 
-                  <v-btn icon="mdi-plus" color="primary" @click="openComponentDialog(i)" rounded="0"
+                  <v-btn icon="mdi-plus" color="primary" :aria-label="`Add component for item ${i + 1}`" title="Add component" @click="openComponentDialog(i)" rounded="0"
                     density="comfortable" />
                 </div>
               </v-col>
@@ -179,7 +179,7 @@
 
               <!-- Delete button -->
               <v-col cols="3" md="1" class="d-flex justify-center">
-                <v-btn icon="mdi-delete" color="error" :disabled="form.items.length === 1" @click="removeOrderItem(i)"
+                <v-btn icon="mdi-delete" color="error" :aria-label="`Remove item ${i + 1}`" title="Remove item" :disabled="form.items.length === 1" @click="removeOrderItem(i)"
                   rounded="0" variant="text" density="comfortable" />
               </v-col>
 

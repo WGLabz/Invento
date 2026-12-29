@@ -124,7 +124,7 @@
                 <v-btn size="x-small" variant="outlined" class="flex-grow-1" @click="openEditDialog(vendor)">
                   Edit
                 </v-btn>
-                <v-btn size="x-small" variant="text" color="secondary" icon="mdi-delete-outline" @click="openDeleteDialog(vendor)" />
+                <v-btn size="x-small" variant="text" color="secondary" icon="mdi-delete-outline" :aria-label="`Delete ${vendor.vendor_name}`" title="Delete" @click="openDeleteDialog(vendor)" />
               </div>
             </div>
           </v-col>
@@ -166,8 +166,8 @@
             <td class="text-right tabular-nums">{{ vendor.order_count || 0 }}</td>
             <td class="text-right tabular-nums font-weight-medium">{{ formatCurrency(vendor.total_spent) }}</td>
             <td class="text-right">
-              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" @click="openEditDialog(vendor)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="openDeleteDialog(vendor)" />
+              <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" :aria-label="`Edit ${vendor.vendor_name}`" title="Edit" @click="openEditDialog(vendor)" />
+              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete ${vendor.vendor_name}`" title="Delete" @click="openDeleteDialog(vendor)" />
             </td>
           </tr>
         </tbody>

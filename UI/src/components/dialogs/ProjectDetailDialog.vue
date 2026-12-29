@@ -20,7 +20,7 @@
           </v-chip>
         </div>
         <v-spacer />
-        <v-btn icon @click="closeDialog">
+        <v-btn icon aria-label="Close project details" @click="closeDialog">
           <v-icon>mdi-close</v-icon>
         </v-btn>
       </v-card-title>
@@ -291,7 +291,7 @@
                 {{ formatDate(file.uploaded_at) }}
               </v-list-item-subtitle>
               <template #append>
-                <v-btn size="small" icon variant="outlined">
+                <v-btn size="small" icon variant="outlined" :aria-label="`Download ${file.minio_file_name}`">
                   <v-icon size="16">mdi-download</v-icon>
                 </v-btn>
               </template>

@@ -119,8 +119,8 @@
               {{ formatCurrency(order.total_cost || order.total_value) }}
             </td>
             <td class="text-right" @click.stop>
-              <v-btn size="x-small" variant="text" icon="mdi-eye-outline" @click="viewOrder(order)" />
-              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" @click="deleteOrder(order)" />
+              <v-btn size="x-small" variant="text" icon="mdi-eye-outline" :aria-label="`View order #${order.order_id}`" title="View" @click="viewOrder(order)" />
+              <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="`Delete order #${order.order_id}`" title="Delete" @click="deleteOrder(order)" />
             </td>
           </tr>
         </tbody>
@@ -152,7 +152,7 @@
           </div>
           <div class="d-flex align-center ga-2">
             <StatusBadge :label="selectedOrderDetail.status || 'Pending'" dot />
-            <v-btn icon="mdi-close" size="small" variant="text" @click="detailDialog = false" />
+            <v-btn icon="mdi-close" size="small" variant="text" aria-label="Close order details" @click="detailDialog = false" />
           </div>
         </div>
         <v-table density="compact">
