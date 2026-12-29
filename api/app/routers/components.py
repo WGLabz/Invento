@@ -22,6 +22,9 @@ router = APIRouter(prefix="/components", tags=["components"])
 def list_components(
     search: str | None = None,
     stock_status: str | None = Query(default=None, pattern="^(in_stock|low_stock|no_stock)$"),
+    category_id: int | None = None,
+    box_id: int | None = None,
+    sort_by: str = Query(default="name", pattern="^(name|stock_asc|stock_desc|newest)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=200),
     db: Session = Depends(get_db),
@@ -30,6 +33,9 @@ def list_components(
         db,
         search=search,
         stock_status=stock_status,
+        category_id=category_id,
+        box_id=box_id,
+        sort_by=sort_by,
         offset=(page - 1) * page_size,
         limit=page_size,
     )

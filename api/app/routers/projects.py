@@ -24,6 +24,7 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 def list_projects(
     search: str | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
+    sort_by: str = Query(default="newest", pattern="^(newest|oldest|name)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=200),
     db: Session = Depends(get_db),
@@ -32,6 +33,7 @@ def list_projects(
         db,
         search=search,
         status=status_filter,
+        sort_by=sort_by,
         offset=(page - 1) * page_size,
         limit=page_size,
     )

@@ -11,13 +11,20 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 @router.get("", response_model=PaginatedResponse[OrderOut])
 def list_orders(
+    search: str | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
+    sort_by: str = Query(default="newest", pattern="^(newest|oldest|cost_desc|cost_asc)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=200),
     db: Session = Depends(get_db),
 ) -> PaginatedResponse[OrderOut]:
     items, total = order_service.list_orders(
-        db, status=status_filter, offset=(page - 1) * page_size, limit=page_size
+        db,
+        search=search,
+        status=status_filter,
+        sort_by=sort_by,
+        offset=(page - 1) * page_size,
+        limit=page_size,
     )
     return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import BadRequestError, NotFoundError
@@ -13,11 +13,13 @@ from app.schemas.order import (
     OrderPartOut,
     OrderUpdate,
 )
+from app.utils.files import escape_like
 
 
 def list_orders(
     db: Session,
     *,
+    search: str | None = None,
     status: str | None = None,
     sort_by: str = "newest",
     offset: int = 0,
@@ -54,7 +56,22 @@ def list_orders(
         .outerjoin(Vendor, Vendor.vendor_id == Order.vendor_id)
         .outerjoin(part_stats, part_stats.c.order_id == Order.order_id)
     )
-    total_stmt = select(func.count(Order.order_id))
+    total_stmt = select(func.count(Order.order_id)).outerjoin(
+        Vendor, Vendor.vendor_id == Order.vendor_id
+    )
+    if search:
+        term = search.strip()
+        stripped_id = term.lstrip("#")
+        pattern = f"%{escape_like(term)}%"
+        if stripped_id.isdigit():
+            flt = or_(
+                Order.order_id == int(stripped_id),
+                Vendor.vendor_name.ilike(pattern, escape="\\"),
+            )
+        else:
+            flt = Vendor.vendor_name.ilike(pattern, escape="\\")
+        stmt = stmt.where(flt)
+        total_stmt = total_stmt.where(flt)
     if status:
         stmt = stmt.where(Order.status == status)
         total_stmt = total_stmt.where(Order.status == status)
