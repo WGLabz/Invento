@@ -4,7 +4,7 @@ import { ref } from 'vue'
 export const useSettingsStore = defineStore('settings', () => {
   // Load from localStorage or use defaults
   const darkMode = ref(localStorage.getItem('darkMode') === 'true' || false)
-  const itemsPerPage = ref(parseInt(localStorage.getItem('itemsPerPage') || '10'))
+  const itemsPerPage = ref(parseInt(localStorage.getItem('itemsPerPage') || '25'))
   const cacheTimeout = ref(parseInt(localStorage.getItem('cacheTimeout') || '5'))
   const compactMode = ref(localStorage.getItem('compactMode') === 'true' || false)
   const showNotifications = ref(localStorage.getItem('showNotifications') !== 'false')
@@ -49,7 +49,7 @@ export const useSettingsStore = defineStore('settings', () => {
 
   function resetToDefaults() {
     darkMode.value = false
-    itemsPerPage.value = 10
+    itemsPerPage.value = 25
     cacheTimeout.value = 5
     compactMode.value = false
     showNotifications.value = true

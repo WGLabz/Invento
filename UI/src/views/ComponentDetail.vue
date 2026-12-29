@@ -26,7 +26,7 @@
       <v-row class="mb-4">
         <v-col cols="12">
           <v-btn variant="text" prepend-icon="mdi-arrow-left" :to="{ name: 'Components' }">
-            Back to Stocks
+            Back to Components
           </v-btn>
         </v-col>
       </v-row>
@@ -58,19 +58,6 @@
                       <v-icon start size="14">{{ getStatusIcon(stock.status) }}</v-icon>
                       {{ stock.status }}
                     </v-chip>
-
-                    <v-chip size="small" variant="tonal" color="primary">
-                      {{ stock.category_name }}
-                    </v-chip>
-
-                    <v-chip color="primary" size="small" variant="outlined">
-                      <v-icon size="16" class="mr-1">mdi-package-variant</v-icon>
-                      {{ stock.stock }} Units
-                    </v-chip>
-
-                    <v-chip color="primary" size="small" variant="outlined">
-                      {{ formatCurrency(totalValue) }}
-                    </v-chip>
                   </div>
                 </div>
               </div>
@@ -88,7 +75,6 @@
                 <div class="stats-icon-wrapper primary-gradient">
                   <v-icon color="white" size="24">mdi-package-variant</v-icon>
                 </div>
-                <v-chip size="small" color="primary" variant="tonal">Stock</v-chip>
               </div>
               <div class="text-h5 font-weight-bold mb-1">{{ stock.stock }}</div>
               <div class="text-caption text-medium-emphasis">Units in Stock</div>
@@ -103,7 +89,6 @@
                 <div class="stats-icon-wrapper success-gradient">
                   <v-icon color="white" size="24">mdi-currency-inr</v-icon>
                 </div>
-                <v-chip size="small" color="success" variant="tonal">Price</v-chip>
               </div>
               <div class="text-h5 font-weight-bold mb-1">{{ formatCurrency(stock.avg_unit_price) }}</div>
               <div class="text-caption text-medium-emphasis">Avg Unit Price</div>
@@ -118,7 +103,6 @@
                 <div class="stats-icon-wrapper info-gradient">
                   <v-icon color="white" size="24">mdi-chart-line</v-icon>
                 </div>
-                <v-chip size="small" color="primary" variant="tonal">Value</v-chip>
               </div>
               <div class="text-h5 font-weight-bold mb-1">{{ formatCurrency(totalValue) }}</div>
               <div class="text-caption text-medium-emphasis">Total Value</div>
@@ -133,7 +117,6 @@
                 <div class="stats-icon-wrapper warning-gradient">
                   <v-icon color="white" size="24">mdi-alert</v-icon>
                 </div>
-                <v-chip size="small" color="warning" variant="tonal">Minimum</v-chip>
               </div>
               <div class="text-h5 font-weight-bold mb-1">{{ stock.min_stock_level ?? 1 }}</div>
               <div class="text-caption text-medium-emphasis">Min Stock Level</div>
@@ -401,8 +384,8 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Category</div>
                   <div v-if="editingField === 'category_id'">
-                    <v-select v-model="editForm.category_id" :items="categories" item-title="category_name"
-                      item-value="category_id" density="comfortable" variant="outlined" hide-details
+                    <v-autocomplete v-model="editForm.category_id" :items="categories" item-title="category_name"
+                      item-value="category_id" density="compact" variant="outlined" hide-details
                       @blur="saveField('category_id')" @update:model-value="saveField('category_id')" />
                   </div>
                   <v-chip v-else size="small" variant="tonal" color="primary" class="editable-chip"
@@ -443,8 +426,8 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Container / Box</div>
                   <div v-if="editingField === 'box_id'">
-                    <v-select v-model="editForm.box_id" :items="boxes" item-title="box_label" item-value="box_id"
-                      density="comfortable" variant="outlined" hide-details @blur="saveField('box_id')"
+                    <v-autocomplete v-model="editForm.box_id" :items="boxes" item-title="box_label" item-value="box_id"
+                      density="compact" variant="outlined" hide-details @blur="saveField('box_id')"
                       @update:model-value="saveField('box_id')" />
                   </div>
                   <div v-else class="info-value editable-date font-weight-medium" @click="startEdit('box_id')"
@@ -890,47 +873,44 @@ onMounted(async () => {
 .content-card {
   border: 1px solid #e4e4e7;
   border-radius: 6px;
-  background: white;
-  animation: fadeIn 0.5s ease-out;
+  background: var(--bg-surface);
 }
 
 /* Stats Cards */
 .stats-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  background: white;
+  transition: border-color 0.15s ease;
+  background: var(--bg-surface);
 }
 
 .stats-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
-  border-color: #d0d7de;
+  border-color: var(--border-strong);
 }
 
 /* Image Upload Styles */
 .image-upload-wrapper {
   position: relative;
-  min-height: 300px;
-  border: 2px dashed #e4e4e7;
+  min-height: 260px;
+  border: 1px dashed var(--border-strong);
   border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: border-color 0.15s ease;
 }
 
 .image-upload-wrapper:hover {
-  border-color: #667eea;
+  border-color: var(--ink-primary);
 }
 
 .image-upload-wrapper.dragging {
-  border-color: #667eea;
-  background: rgba(17, 17, 17, 0.05);
+  border-color: var(--ink-primary);
+  background: var(--bg-subtle);
 }
 
 .component-image {
   width: 100%;
-  height: 300px;
+  height: 260px;
 }
 
 .no-image-placeholder {
@@ -938,8 +918,8 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 300px;
-  background: #fafafa;
+  height: 260px;
+  background: var(--bg-canvas);
 }
 
 .image-overlay {
@@ -990,28 +970,26 @@ onMounted(async () => {
 }
 
 .stats-icon-wrapper {
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   border-radius: 4px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.primary-gradient {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
+.stats-icon-wrapper :deep(.v-icon) {
+  color: var(--ink-primary) !important;
+  font-size: 16px !important;
 }
 
-.success-gradient {
-  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
-}
-
-.warning-gradient {
-  background: linear-gradient(135deg, #ff9a56 0%, #ff7e5f 100%);
-}
-
+.primary-gradient,
+.success-gradient,
+.warning-gradient,
 .info-gradient {
-  background: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
+  background: var(--bg-canvas);
 }
 
 .description-content {

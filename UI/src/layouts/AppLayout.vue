@@ -23,6 +23,14 @@
 
       <v-spacer />
 
+      <button class="cmd-trigger cmd-trigger--center" @click="paletteOpen = true">
+        <v-icon size="14">mdi-magnify</v-icon>
+        <span class="d-none d-sm-inline cmd-trigger__text">Search...</span>
+        <span class="cmd-trigger__kbd d-none d-sm-inline">Ctrl+K</span>
+      </button>
+
+      <v-spacer />
+
       <div class="px-3 d-flex align-center ga-2">
         <v-menu location="bottom end">
           <template #activator="{ props: menuProps }">
@@ -47,11 +55,6 @@
           </v-list>
         </v-menu>
 
-        <button class="cmd-trigger" @click="paletteOpen = true">
-          <v-icon size="13">mdi-magnify</v-icon>
-          <span class="d-none d-sm-inline cmd-trigger__text">Search...</span>
-          <span class="cmd-trigger__kbd d-none d-sm-inline">Ctrl+K</span>
-        </button>
         <slot name="topbar-actions" />
       </div>
     </v-app-bar>
@@ -59,34 +62,40 @@
     <v-navigation-drawer
       v-model="drawer"
       :rail="!mobile && rail"
-      :rail-width="48"
-      :width="188"
+      :rail-width="52"
+      :width="196"
       :permanent="!mobile"
       :temporary="mobile"
       color="surface"
       app
       class="app-sidebar"
     >
-      <v-list density="compact" nav class="py-1 px-1">
-        <v-tooltip
-          v-for="item in navItems"
-          :key="item.to"
-          :text="item.title"
-          location="end"
-          :disabled="mobile || !rail"
-        >
-          <template #activator="{ props }">
-            <v-list-item
-              v-bind="props"
-              :prepend-icon="item.icon"
-              :title="item.title"
-              :to="item.to"
-              :exact="item.exact"
-              class="nav-item mb-1"
-            />
-          </template>
-        </v-tooltip>
-      </v-list>
+      <div class="py-2 px-2">
+        <div v-for="group in navGroups" :key="group.label" class="nav-group">
+          <div v-if="!rail || mobile" class="nav-group-label">{{ group.label }}</div>
+          <v-divider v-else class="my-1 mx-1" />
+          <v-list density="compact" nav class="pa-0">
+            <v-tooltip
+              v-for="item in group.items"
+              :key="item.to"
+              :text="item.title"
+              location="end"
+              :disabled="mobile || !rail"
+            >
+              <template #activator="{ props }">
+                <v-list-item
+                  v-bind="props"
+                  :prepend-icon="item.icon"
+                  :title="item.title"
+                  :to="item.to"
+                  :exact="item.exact"
+                  class="nav-item"
+                />
+              </template>
+            </v-tooltip>
+          </v-list>
+        </div>
+      </div>
 
       <template #append>
         <v-divider />
@@ -201,7 +210,7 @@ const vendorStore = useVendorStore()
 const { success, error } = useNotification()
 
 const drawer = ref(!mobile.value)
-const rail = ref(true)
+const rail = ref(false)
 const paletteOpen = ref(false)
 const quickCompOpen = ref(false)
 const quickCompName = ref('')
@@ -277,14 +286,29 @@ watch(mobile, (isMobile) => {
   drawer.value = !isMobile
 })
 
-const navItems = [
-  { icon: 'mdi-view-dashboard-outline', title: 'Dashboard', to: '/', exact: true },
-  { icon: 'mdi-cube-outline', title: 'Components', to: '/components' },
-  { icon: 'mdi-shape-outline', title: 'Categories', to: '/categories' },
-  { icon: 'mdi-package-variant-closed', title: 'Boxes', to: '/boxes' },
-  { icon: 'mdi-briefcase-outline', title: 'Projects', to: '/projects' },
-  { icon: 'mdi-account-group-outline', title: 'Vendors', to: '/vendors' },
-  { icon: 'mdi-cart-outline', title: 'Purchases', to: '/orders' },
+const navGroups = [
+  {
+    label: 'Overview',
+    items: [
+      { icon: 'mdi-view-dashboard-outline', title: 'Dashboard', to: '/', exact: true },
+    ],
+  },
+  {
+    label: 'Inventory',
+    items: [
+      { icon: 'mdi-cube-outline', title: 'Components', to: '/components' },
+      { icon: 'mdi-shape-outline', title: 'Categories', to: '/categories' },
+      { icon: 'mdi-package-variant-closed', title: 'Boxes', to: '/boxes' },
+    ],
+  },
+  {
+    label: 'Operations',
+    items: [
+      { icon: 'mdi-briefcase-outline', title: 'Projects', to: '/projects' },
+      { icon: 'mdi-account-group-outline', title: 'Vendors', to: '/vendors' },
+      { icon: 'mdi-cart-outline', title: 'Purchases', to: '/orders' },
+    ],
+  },
 ]
 </script>
 
@@ -302,10 +326,23 @@ const navItems = [
 }
 
 .app-wordmark {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--ink-primary);
+}
+
+.nav-group {
+  margin-bottom: 10px;
+}
+
+.nav-group-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  padding: 2px 8px 4px;
 }
 
 .cmd-trigger {
@@ -322,6 +359,27 @@ const navItems = [
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
+.cmd-trigger--center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 42vw);
+  justify-content: flex-start;
+}
+
+.cmd-trigger__text {
+  flex: 1;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .cmd-trigger--center {
+    position: static;
+    transform: none;
+    width: auto;
+  }
+}
+
 .cmd-trigger:hover {
   border-color: var(--border-strong);
   color: var(--ink-primary);
@@ -336,10 +394,12 @@ const navItems = [
 }
 
 .nav-item {
-  border-radius: 4px !important;
+  border-radius: 5px !important;
   color: var(--ink-secondary) !important;
   min-height: 30px !important;
   padding-inline: 8px !important;
+  margin-bottom: 2px;
+  position: relative;
 }
 
 .nav-item:hover {
@@ -348,12 +408,23 @@ const navItems = [
 }
 
 .nav-item.v-list-item--active {
-  background-color: var(--ink-primary) !important;
-  color: var(--bg-surface) !important;
+  background-color: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.nav-item.v-list-item--active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 5px;
+  bottom: 5px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
 }
 
 .nav-item.v-list-item--active :deep(.v-icon) {
-  color: var(--bg-surface) !important;
+  color: var(--accent) !important;
 }
 
 .nav-item :deep(.v-list-item-title) {

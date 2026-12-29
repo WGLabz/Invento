@@ -2,49 +2,24 @@
   <v-container fluid class="pa-6">
     <PageHeader
       title="Categories"
-      :subtitle="`Organize components across ${categoryStore.totalCategories} categories`"
+      subtitle="Groupings for electronic components"
     >
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
+        <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openAddDialog">
           Add category
         </v-btn>
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total categories"
-          :value="categoryStore.totalCategories"
-          meta="Defined groups"
-          icon="mdi-shape-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Active"
-          :value="categoryStore.activeCategories"
-          meta="With components"
-          icon="mdi-check-circle-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Empty"
-          :value="categoryStore.emptyCategories"
-          meta="No components"
-          icon="mdi-close-circle-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Components"
-          :value="categoryStore.totalComponents"
-          meta="Total categorized"
-          icon="mdi-cube-outline"
-        />
-      </v-col>
-    </v-row>
+    <div class="inline-stats mb-3">
+      <span class="inline-stat"><strong class="font-mono">{{ categoryStore.totalCategories }}</strong> categories</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono text-success">{{ categoryStore.activeCategories }}</strong> active</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ categoryStore.emptyCategories }}</strong> empty</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ categoryStore.totalComponents }}</strong> components</span>
+    </div>
 
     <DataToolbar
       v-model="searchQuery"
@@ -62,7 +37,7 @@
         :description="searchQuery ? `No categories match '${searchQuery}'.` : 'Create your first category.'"
       />
 
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Category</th>
@@ -113,9 +88,6 @@
       @confirm="confirmDelete"
     />
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -123,7 +95,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -131,6 +102,7 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import CategoryFormDialog from '@/components/dialogs/CategoryFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useNotification } from '@/composables/useNotification'
 
 const categoryStore = useCategoryStore()
 const settingsStore = useSettingsStore()
@@ -143,8 +115,7 @@ const formDialog = ref(false)
 const formMode = ref('add')
 const deleteDialog = ref(false)
 const selectedCategory = ref(null)
-const showSnackbar = ref(false)
-const snackbarText = ref('')
+const { success, error } = useNotification()
 
 const categories = computed(() => categoryStore.categories)
 const totalPages = computed(() => Math.max(1, Math.ceil((categoryStore.totalItems || 0) / itemsPerPage.value)))
@@ -180,8 +151,7 @@ const openDeleteDialog = (cat) => {
 
 const handleSaved = async () => {
   formDialog.value = false
-  snackbarText.value = formMode.value === 'add' ? 'Category added' : 'Category updated'
-  showSnackbar.value = true
+  success(formMode.value === 'add' ? 'Category added' : 'Category updated')
   await loadCategories()
 }
 
@@ -190,12 +160,10 @@ const confirmDelete = async () => {
   try {
     await categoryStore.deleteCategory(selectedCategory.value.category_id)
     deleteDialog.value = false
-    snackbarText.value = 'Category deleted'
-    showSnackbar.value = true
+    success('Category deleted')
     await loadCategories()
   } catch (err) {
-    snackbarText.value = err.response?.data?.detail || err.message || 'Failed to delete category'
-    showSnackbar.value = true
+    error(err.response?.data?.detail || err.message || 'Failed to delete category')
   }
 }
 
@@ -204,6 +172,6 @@ onMounted(loadCategories)
 
 <style scoped>
 .border-top-hairline {
-  border-top: 1px solid #e4e4e7;
+  border-top: 1px solid var(--border-hairline);
 }
 </style>

@@ -70,13 +70,13 @@
                 required
                 helper-text="Select the physical size of the storage box"
               >
-                <v-select 
+                <v-autocomplete
                   v-model="formData.box_size" 
                   :items="boxSizes" 
                   :rules="[rules.required]"
                   prepend-inner-icon="mdi-resize" 
                   variant="outlined" 
-                  density="comfortable" 
+                  density="compact"
                   hide-details
                   @update:model-value="handleSizeChange"
                 >
@@ -87,7 +87,7 @@
                       </template>
                     </v-list-item>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </BaseFormField>
             </v-col>
 

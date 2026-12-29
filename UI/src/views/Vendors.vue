@@ -2,49 +2,24 @@
   <v-container fluid class="pa-6">
     <PageHeader
       title="Vendors"
-      :subtitle="`Manage ${vendorStore.totalVendors} suppliers and spending`"
+      subtitle="Suppliers and order spend"
     >
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
+        <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openAddDialog">
           Add vendor
         </v-btn>
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total vendors"
-          :value="vendorStore.totalVendors"
-          :meta="`${vendorStore.activeVendors} active`"
-          icon="mdi-store-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total orders"
-          :value="vendorStore.totalOrders"
-          meta="Across all vendors"
-          icon="mdi-cart-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total spend"
-          :value="formatCurrency(vendorStore.totalSpent)"
-          meta="Cumulative value"
-          icon="mdi-currency-inr"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="With logos"
-          :value="vendorStore.vendorsWithIcons"
-          :meta="`${iconPct}% complete`"
-          icon="mdi-image-outline"
-        />
-      </v-col>
-    </v-row>
+    <div class="inline-stats mb-3">
+      <span class="inline-stat"><strong class="font-mono">{{ vendorStore.totalVendors }}</strong> vendors ({{ vendorStore.activeVendors }} active)</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ vendorStore.totalOrders }}</strong> orders</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ formatCurrency(vendorStore.totalSpent) }}</strong> total spend</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ vendorStore.vendorsWithIcons }}</strong> with logos</span>
+    </div>
 
     <DataToolbar
       v-model="searchQuery"
@@ -132,7 +107,7 @@
       </div>
 
       <!-- List view -->
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Vendor</th>
@@ -187,17 +162,14 @@
       @confirm="confirmDelete"
     />
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
-    </v-snackbar>
   </v-container>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useVendorStore } from '@/stores/vendorStore'
+import { useNotification } from '@/composables/useNotification'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -215,8 +187,7 @@ const formMode = ref('add')
 const deleteDialog = ref(false)
 const selectedVendor = ref(null)
 
-const showSnackbar = ref(false)
-const snackbarText = ref('')
+const { success, error } = useNotification()
 
 const vendors = computed(() => vendorStore.vendors)
 const iconPct = computed(() => {
@@ -263,8 +234,7 @@ const openDeleteDialog = (vendor) => {
 
 const handleSaved = async () => {
   formDialog.value = false
-  snackbarText.value = formMode.value === 'add' ? 'Vendor added' : 'Vendor updated'
-  showSnackbar.value = true
+  success(formMode.value === 'add' ? 'Vendor added' : 'Vendor updated')
   await loadVendors()
 }
 
@@ -273,12 +243,10 @@ const confirmDelete = async () => {
   try {
     await vendorStore.deleteVendor(selectedVendor.value.vendor_id)
     deleteDialog.value = false
-    snackbarText.value = 'Vendor deleted'
-    showSnackbar.value = true
+    success('Vendor deleted')
     await loadVendors()
   } catch (err) {
-    snackbarText.value = err.message || 'Failed to delete vendor'
-    showSnackbar.value = true
+    error(err.message || 'Failed to delete vendor')
   }
 }
 
@@ -287,19 +255,19 @@ onMounted(loadVendors)
 
 <style scoped>
 .vendor-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--bg-surface);
   transition: border-color 0.15s ease;
 }
 
 .vendor-card:hover {
-  border-color: #a1a1aa;
+  border-color: var(--border-strong);
 }
 
 .vendor-avatar {
-  background: #f4f4f5;
-  border: 1px solid #e4e4e7;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
 }
 
 .vendor-img {
@@ -312,18 +280,18 @@ onMounted(loadVendors)
 .vendor-initials {
   font-size: 13px;
   font-weight: 600;
-  color: #18181b;
+  color: var(--ink-primary);
 }
 
 .vendor-name {
   font-size: 14px;
   font-weight: 600;
-  color: #09090b;
+  color: var(--ink-primary);
 }
 
 .vendor-meta {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
 }
 
 .vendor-details {
@@ -337,11 +305,11 @@ onMounted(loadVendors)
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #52525b;
+  color: var(--ink-secondary);
 }
 
 .border-top-hairline {
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid var(--border-hairline);
 }
 
 .min-w-0 {

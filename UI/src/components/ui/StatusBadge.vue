@@ -87,28 +87,30 @@ const tone = computed(() => {
   border: 1px solid rgba(220, 38, 38, 0.28);
 }
 
-:global(.v-theme--dark) .status-badge--success {
-  background: rgba(34, 197, 94, 0.16);
-  color: #4ade80;
-  border-color: rgba(34, 197, 94, 0.35);
-}
-
-:global(.v-theme--dark) .status-badge--warning {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.35);
-}
-
-:global(.v-theme--dark) .status-badge--error {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.35);
-}
-
 .status-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: currentColor;
+}
+</style>
+
+<style>
+.v-theme--dark .status-badge--success {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.v-theme--dark .status-badge--warning {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.v-theme--dark .status-badge--error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 </style>

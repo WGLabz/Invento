@@ -2,7 +2,7 @@
   <v-container fluid class="pa-6">
     <PageHeader
       title="Purchase Orders"
-      :subtitle="`Track ${orderStore.meta.total_orders} orders and total spend`"
+      subtitle="Track orders and cumulative spend"
     >
       <template #actions>
         <v-btn variant="outlined" prepend-icon="mdi-download-outline" :disabled="!orders.length" @click="exportCsv">
@@ -21,6 +21,7 @@
           :value="orderStore.meta.total_orders"
           meta="Total recorded"
           icon="mdi-receipt-text-outline"
+          clickable
           :active="statusFilter === null"
           @click="applyStatusFilter(null)"
         />
@@ -31,6 +32,7 @@
           :value="orderStore.meta.pending_orders"
           meta="Awaiting delivery"
           icon="mdi-clock-outline"
+          clickable
           :active="statusFilter === 'Pending'"
           @click="applyStatusFilter('Pending')"
         />
@@ -41,6 +43,7 @@
           :value="orderStore.meta.delivered_orders"
           meta="Completed"
           icon="mdi-check-circle-outline"
+          clickable
           :active="statusFilter === 'Delivered'"
           @click="applyStatusFilter('Delivered')"
         />
@@ -61,7 +64,7 @@
       @search="onSearch"
     >
       <template #filters>
-        <v-select
+        <v-autocomplete
           v-model="statusFilter"
           :items="['Pending', 'Delivered', 'Cancelled']"
           placeholder="All statuses"
@@ -69,7 +72,7 @@
           variant="outlined"
           density="compact"
           hide-details
-          style="min-width: 160px; background: #fff"
+          style="min-width: 160px; background: var(--bg-surface)"
           @update:model-value="onSearch"
         />
       </template>
@@ -89,7 +92,7 @@
         </template>
       </EmptyState>
 
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Order</th>
@@ -108,12 +111,12 @@
             class="clickable-row"
             @click="viewOrder(order)"
           >
-            <td class="tabular-nums font-weight-medium">#{{ order.order_id }}</td>
+            <td class="font-mono font-weight-medium">#{{ order.order_id }}</td>
             <td>{{ order.vendor_name || '—' }}</td>
             <td class="text-medium-emphasis tabular-nums">{{ formatDate(order.order_date) }}</td>
             <td class="text-right tabular-nums">{{ order.item_count }}</td>
             <td>
-              <StatusBadge :label="order.status || 'Pending'" dot />
+              <StatusBadge :label="order.status || 'Pending'" :variant="orderStatusVariant(order.status)" dot />
             </td>
             <td class="text-right tabular-nums font-weight-medium">
               {{ formatCurrency(order.total_cost || order.total_value) }}
@@ -126,11 +129,24 @@
         </tbody>
       </v-table>
 
-      <div v-if="totalPages > 1" class="d-flex align-center justify-space-between px-4 py-3 border-top-hairline">
-        <span class="text-caption text-medium-emphasis tabular-nums">
-          Page {{ page }} of {{ totalPages }} ({{ orderStore.totalItems }} orders)
-        </span>
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2 px-3 py-2 border-top-hairline">
+        <div class="d-flex align-center ga-2">
+          <span class="text-caption text-medium-emphasis tabular-nums">
+            {{ orderStore.totalItems }} total · Page {{ page }} of {{ totalPages }}
+          </span>
+          <v-autocomplete
+            :model-value="itemsPerPage"
+            :items="[10, 25, 50, 100]"
+            density="compact"
+            variant="outlined"
+            hide-details
+            style="width: 82px"
+            aria-label="Rows per page"
+            @update:model-value="onPageSizeChange"
+          />
+        </div>
         <v-pagination
+          v-if="totalPages > 1"
           v-model="page"
           :length="totalPages"
           density="compact"
@@ -194,9 +210,6 @@
       @confirm="confirmDelete"
     />
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -212,6 +225,7 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { exportToCsv } from '@/utils/exportCsv'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useNotification } from '@/composables/useNotification'
 
 const orderStore = useOrderStore()
 const settingsStore = useSettingsStore()
@@ -225,11 +239,17 @@ const detailDialog = ref(false)
 const selectedOrderDetail = ref(null)
 const confirmDeleteDialog = ref(false)
 const orderToDelete = ref(null)
-const showSnackbar = ref(false)
-const snackbarText = ref('')
+const { success, error } = useNotification()
 
 const orders = computed(() => orderStore.orders)
 const totalPages = computed(() => Math.max(1, Math.ceil((orderStore.totalItems || 0) / itemsPerPage.value)))
+
+const orderStatusVariant = (status) => {
+  const s = (status || '').toLowerCase()
+  if (s === 'delivered') return 'success'
+  if (s === 'cancelled') return 'error'
+  return 'warning'
+}
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'
@@ -246,6 +266,13 @@ const exportCsv = () =>
     { key: 'status', label: 'Status' },
     { key: 'total_cost', label: 'Total Cost' },
   ])
+
+const onPageSizeChange = (val) => {
+  if (!val) return
+  settingsStore.setItemsPerPage(Number(val))
+  page.value = 1
+  loadOrders()
+}
 
 const loadOrders = async () => {
   await Promise.all([
@@ -284,12 +311,10 @@ const confirmDelete = async () => {
   try {
     await orderStore.deleteOrder(orderToDelete.value.order_id)
     confirmDeleteDialog.value = false
-    snackbarText.value = 'Order deleted'
-    showSnackbar.value = true
+    success('Order deleted')
     await loadOrders()
   } catch (err) {
-    snackbarText.value = err.message || 'Failed to delete order'
-    showSnackbar.value = true
+    error(err.message || 'Failed to delete order')
   }
 }
 

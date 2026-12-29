@@ -46,7 +46,7 @@
                   <div class="flex-1-1">
                     <!-- Editable Project Name -->
                     <div v-if="editingField === 'project_name'" class="mb-2">
-                      <v-text-field v-model="editForm.project_name" density="comfortable" variant="outlined"
+                      <v-text-field v-model="editForm.project_name" density="compact" variant="outlined"
                         hide-details autofocus @blur="saveField('project_name')"
                         @keyup.enter="saveField('project_name')" @keyup.esc="cancelEdit"
                         aria-label="Edit Project Name" />
@@ -60,7 +60,7 @@
                     <div class="d-flex align-center ga-2 flex-wrap">
                       <!-- Editable Status -->
                       <div v-if="editingField === 'status'">
-                        <v-select v-model="editForm.status" :items="statusOptions" density="comfortable"
+                        <v-autocomplete v-model="editForm.status" :items="statusOptions" density="compact"
                           variant="outlined" hide-details style="min-width: 150px" @blur="saveField('status')"
                           @update:model-value="saveField('status')" aria-label="Edit Status" />
                       </div>
@@ -196,7 +196,7 @@
             </v-card-title>
             <v-divider />
             <v-card-text class="pa-6">
-              <v-text-field v-model="videoInfo.title" label="Video Title" variant="outlined" density="comfortable"
+              <v-text-field v-model="videoInfo.title" label="Video Title" variant="outlined" density="compact"
                 @blur="saveVideoField('title')" aria-label="Video Title" />
 
               <div class="mb-4">
@@ -234,12 +234,12 @@
                 <div v-else v-html="videoInfo.script || '<em>No script provided</em>'" class="rich-content" />
               </div>
 
-              <v-select v-model="videoInfo.video_status" :items="videoStatusOptions" label="Video Status"
-                variant="outlined" density="comfortable" @update:model-value="saveVideoStatus('video_status')"
+              <v-autocomplete v-model="videoInfo.video_status" :items="videoStatusOptions" label="Video Status"
+                variant="outlined" density="compact" @update:model-value="saveVideoStatus('video_status')"
                 aria-label="Video Status" />
 
               <v-text-field v-model="videoInfo.publish_date" type="date" label="Publish Date" variant="outlined"
-                density="comfortable" @blur="saveVideoField('publish_date')" aria-label="Publish Date" />
+                density="compact" @blur="saveVideoField('publish_date')" aria-label="Publish Date" />
 
               <div v-if="videoInfo.youtube_video_id" class="my-4 video-embed">
                 <iframe width="100%" height="315" :src="`https://www.youtube.com/embed/${videoInfo.youtube_video_id}`"
@@ -247,7 +247,7 @@
               </div>
 
               <v-text-field v-model="videoInfo.youtube_video_id" label="YouTube Video ID" variant="outlined"
-                density="comfortable" @blur="saveVideoField('youtube_video_id')" aria-label="YouTube Video ID" />
+                density="compact" @blur="saveVideoField('youtube_video_id')" aria-label="YouTube Video ID" />
             </v-card-text>
           </v-card>
         </v-col>
@@ -280,7 +280,7 @@
 
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Total Cost</div>
-                  <div class="info-value font-weight-bold text-h6" style="color: #2e7d32;">
+                  <div class="info-value font-weight-bold text-h6 text-success">
                     {{ formatCurrency(project.total_cost || 0) }}
                   </div>
                 </div>
@@ -288,7 +288,7 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Start Date</div>
                   <div v-if="editingField === 'start_date'">
-                    <v-text-field v-model="editForm.start_date" type="date" density="comfortable" variant="outlined"
+                    <v-text-field v-model="editForm.start_date" type="date" density="compact" variant="outlined"
                       hide-details @blur="saveField('start_date')" aria-label="Edit Start Date" />
                   </div>
                   <div v-else class="info-value editable-date" @click="startEdit('start_date')" tabindex="0"
@@ -302,7 +302,7 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">End Date</div>
                   <div v-if="editingField === 'end_date'">
-                    <v-text-field v-model="editForm.end_date" type="date" density="comfortable" variant="outlined"
+                    <v-text-field v-model="editForm.end_date" type="date" density="compact" variant="outlined"
                       hide-details @blur="saveField('end_date')" aria-label="Edit End Date" />
                   </div>
                   <div v-else class="info-value editable-date" @click="startEdit('end_date')" tabindex="0" role="button"
@@ -316,7 +316,7 @@
                 <div class="info-item mb-4">
                   <div class="info-label text-caption text-medium-emphasis mb-1">Repository</div>
                   <div v-if="editingField === 'git_repository'">
-                    <v-text-field v-model="editForm.git_repository" density="comfortable" variant="outlined"
+                    <v-text-field v-model="editForm.git_repository" density="compact" variant="outlined"
                       hide-details placeholder="https://github.com/..." @blur="saveField('git_repository')"
                       @keyup.enter="saveField('git_repository')" aria-label="Edit Git Repository URL" />
                   </div>
@@ -419,7 +419,7 @@
           <div class="components-header-section">
             <div class="d-flex align-center justify-space-between ga-3">
               <!-- Compact Stats Card -->
-              <v-card class="component-header-card" elevation="0" rounded="lg">
+              <v-card class="component-header-card" elevation="0">
                 <v-card-text class="pa-3">
                   <div class="component-stats-grid">
                     <div class="stat-item">
@@ -450,7 +450,7 @@
               <!-- Add Button & Search -->
               <div class="d-flex align-center ga-2">
                 <v-btn icon size="large" color="primary" variant="flat" class="add-component-btn"
-                  @click="showAddDialog = true" aria-label="Add New Component" rounded="lg">
+                  @click="showAddDialog = true" aria-label="Add New Component">
                   <v-icon>mdi-plus</v-icon>
                 </v-btn>
 
@@ -604,7 +604,7 @@
                 :items-per-page="10" :items-per-page-options="[5, 10, 25, 50]" class="components-data-table" hover>
                 <!-- Image Column -->
                 <template #item.filename="{ item }">
-                  <v-avatar size="56" rounded="lg" class="my-2">
+                  <v-avatar size="40" rounded="sm" class="my-1">
                     <v-img :src="item.filename" :alt="item.name" cover>
                       <template #placeholder>
                         <div class="d-flex align-center justify-center fill-height">
@@ -1119,16 +1119,15 @@ const formatTimelineDate = (dateString) => {
 
 <style scoped>
 .project-detail-page {
-  background: #fafafa;
+  background: var(--bg-canvas);
   min-height: 100vh;
 }
 
 .header-card,
 .content-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  background: white;
-  animation: fadeIn 0.5s ease-out;
+  background: var(--bg-surface);
 }
 
 .editable-field,
@@ -1165,7 +1164,7 @@ const formatTimelineDate = (dateString) => {
 
 .rich-content {
   line-height: 1.6;
-  color: #333;
+  color: var(--ink-primary);
 }
 
 .rich-content p {
@@ -1179,7 +1178,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .rich-content a {
-  color: #1e88e5;
+  color: rgb(var(--v-theme-info));
   text-decoration: underline;
 }
 
@@ -1213,10 +1212,9 @@ const formatTimelineDate = (dateString) => {
 }
 
 .component-header-card {
-  border: 1px solid #e0e7f1;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background: var(--bg-surface);
   flex-shrink: 0;
 }
 
@@ -1258,14 +1256,14 @@ const formatTimelineDate = (dateString) => {
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #90a4ae;
+  color: var(--ink-muted);
   letter-spacing: 0.4px;
 }
 
 .stat-value {
   font-size: 1.1rem;
-  font-weight: 800;
-  color: #1a237e;
+  font-weight: 700;
+  color: var(--ink-primary);
   line-height: 1;
 }
 
@@ -1289,20 +1287,20 @@ const formatTimelineDate = (dateString) => {
 }
 
 .dialog-header {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%) !important;
-  color: white;
+  background: var(--ink-primary) !important;
+  color: var(--bg-surface);
   padding: 12px 16px !important;
   border-radius: 6px 6px 0 0;
 }
 
 .dialog-header :deep(.v-toolbar__title) {
-  color: white !important;
+  color: var(--bg-surface) !important;
   font-size: 1rem !important;
   font-weight: 700 !important;
 }
 
 .dialog-header :deep(.v-btn) {
-  color: white !important;
+  color: var(--bg-surface) !important;
 }
 
 /* ============= FORM STYLES ============= */
@@ -1310,7 +1308,7 @@ const formatTimelineDate = (dateString) => {
 .form-label {
   font-weight: 700;
   font-size: 0.85rem;
-  color: #263238;
+  color: var(--ink-primary);
   display: flex;
   align-items: center;
   gap: 3px;
@@ -1318,7 +1316,7 @@ const formatTimelineDate = (dateString) => {
 }
 
 .required {
-  color: #e53935;
+  color: rgb(var(--v-theme-error));
   font-weight: 900;
 }
 
@@ -1333,12 +1331,12 @@ const formatTimelineDate = (dateString) => {
 
 .item-name {
   font-weight: 600;
-  color: #1a237e;
+  color: var(--ink-primary);
   line-height: 1.2;
 }
 
 .item-category {
-  color: #90a4ae;
+  color: var(--ink-muted);
 }
 
 /* ============= PREVIEW COMPACT ============= */
@@ -1348,9 +1346,9 @@ const formatTimelineDate = (dateString) => {
 }
 
 .preview-card-compact {
-  background: linear-gradient(135deg, #fafafa 0%, #f0f4f8 100%) !important;
-  border: 1px solid #e0e7f1 !important;
-  border-radius: 10px !important;
+  background: var(--bg-canvas) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
   padding: 10px;
 }
 
@@ -1365,14 +1363,14 @@ const formatTimelineDate = (dateString) => {
 }
 
 .preview-name {
-  color: #1a237e;
+  color: var(--ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .preview-meta {
-  color: #90a4ae;
+  color: var(--ink-muted);
   margin-top: 2px;
 }
 
@@ -1385,8 +1383,9 @@ const formatTimelineDate = (dateString) => {
 .items-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #2e7d32;
-  background: #f1f8e9;
+  color: rgb(var(--v-theme-success));
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
   padding: 6px 10px;
   border-radius: 6px;
   margin-bottom: 8px;
@@ -1395,15 +1394,15 @@ const formatTimelineDate = (dateString) => {
 }
 
 .compact-items-list {
-  background: #f5f5f5 !important;
-  border-radius: 8px !important;
+  background: var(--bg-canvas) !important;
+  border-radius: 6px !important;
   padding: 6px !important;
 }
 
 .added-item-compact {
-  background: white !important;
+  background: var(--bg-surface) !important;
   margin-bottom: 4px !important;
-  border-radius: 6px !important;
+  border-radius: 4px !important;
   padding: 6px 8px !important;
   min-height: 42px !important;
 }
@@ -1420,7 +1419,7 @@ const formatTimelineDate = (dateString) => {
   gap: 6px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #e4e4e7;
+  border-top: 1px solid var(--border-hairline);
 }
 
 /* ============= TABLE SECTION ============= */
@@ -1430,39 +1429,38 @@ const formatTimelineDate = (dateString) => {
 }
 
 .components-data-table :deep(thead) {
-  background: #f4f4f5;
+  background: var(--bg-canvas);
 }
 
 .components-data-table :deep(thead th) {
-  font-weight: 700 !important;
-  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  font-size: 10px !important;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: #455a64 !important;
-  border-bottom: 2px solid #e0e0e0 !important;
-  padding: 14px 10px !important;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  padding: 0 10px !important;
 }
 
 .components-data-table :deep(tbody tr:hover) {
-  background-color: #f5f7fa !important;
-  transition: background-color 0.15s ease;
+  background-color: var(--bg-canvas) !important;
 }
 
 .components-data-table :deep(tbody td) {
-  padding: 10px !important;
-  border-bottom: 1px solid #f0f0f0 !important;
-  font-size: 0.9rem;
+  padding: 6px 10px !important;
+  border-bottom: 1px solid var(--bg-subtle) !important;
+  font-size: 12px;
 }
 
 .component-name-cell {
   display: flex;
   align-items: center;
-  min-height: 60px;
+  min-height: 44px;
 }
 
 .component-name-text {
-  font-size: 0.9rem;
-  color: #1a237e;
+  font-size: 12px;
+  color: var(--ink-primary);
   line-height: 1.3;
   font-weight: 600;
   display: -webkit-box;
@@ -1485,15 +1483,15 @@ const formatTimelineDate = (dateString) => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-height: 1.4;
-  color: #616161;
-  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  font-size: 12px;
 }
 
 .components-data-table :deep(.v-data-table-footer) {
-  padding: 12px;
-  border-top: 1px solid #e0e0e0;
-  background: #fafafa;
-  font-size: 0.85rem;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  font-size: 12px;
 }
 
 /* ============= RESPONSIVE ============= */
@@ -1550,7 +1548,7 @@ const formatTimelineDate = (dateString) => {
 
 .text-xs {
   font-size: 0.7rem;
-  color: #78909c;
+  color: var(--ink-muted);
 }
 
 @keyframes fadeIn {
@@ -1564,108 +1562,101 @@ const formatTimelineDate = (dateString) => {
     transform: translateY(0);
   }
 }
-/* ✅ FIXED: No scrollbars in timeline */
+/* Timeline card */
 .video-timeline-card {
-  background: linear-gradient(135deg, #fafafa 0%, #f8f9ff 100%);
-  border: 1px solid #e8f0fe;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  overflow: hidden; /* ✅ Contain all children */
+  overflow: hidden;
 }
 
-/* Timeline Header - Fixed */
 .timeline-header {
-  background: rgba(156, 39, 176, 0.05);
-  border: 1px solid rgba(156, 39, 176, 0.1);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
   border-radius: 4px;
-  padding: 16px;
-  margin-bottom: 16px; /* ✅ Reduced gap */
+  padding: 12px 16px;
+  margin-bottom: 12px;
   box-sizing: border-box;
 }
 
-/* ✅ FIXED: Scroll container */
 .enhanced-timeline {
   max-height: 280px;
   overflow-y: auto;
-  overflow-x: hidden; /* ✅ Prevent horizontal scroll */
+  overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #d4d4d8 #f1f5f9;
-  padding: 0 8px; /* ✅ Reduced padding */
+  scrollbar-color: var(--border-strong) var(--bg-subtle);
+  padding: 0 8px;
 }
 
-/* Enhanced Timeline - Fixed spacing */
 .status-timeline-enhanced {
   padding: 0 !important;
   margin: 0 !important;
 }
 
 .status-timeline-enhanced .v-timeline-item {
-  margin-bottom: 4px !important; /* ✅ Tighter spacing */
+  margin-bottom: 4px !important;
 }
 
-/* Timeline Item Content - Fixed width */
 .timeline-item-content {
-  background: white;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 4px;
-  padding: 10px 14px; /* ✅ Reduced padding */
-  margin: 2px 8px 2px 0 !important; /* ✅ Fixed margins */
-  border-left: 4px solid transparent;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  max-width: 100%; /* ✅ Prevent overflow */
+  padding: 8px 12px;
+  margin: 2px 8px 2px 0 !important;
+  border-left: 3px solid transparent;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
-/* Status Row - Fixed flex */
 .status-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 4px;
-  flex-wrap: nowrap; /* ✅ Prevent wrapping */
+  flex-wrap: nowrap;
 }
 
 .status-details {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0; /* ✅ Allow shrinking */
+  min-width: 0;
 }
 
 .status-label {
   font-weight: 600;
-  font-size: 0.95rem;
-  color: #1a1a1a;
-  white-space: nowrap; /* ✅ No text wrap */
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .status-time {
   font-weight: 500;
-  color: #9c27b0;
-  font-size: 0.85rem;
-  white-space: nowrap; /* ✅ No text wrap */
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* ✅ FIXED: Webkit scrollbars */
 .enhanced-timeline::-webkit-scrollbar {
   width: 4px;
-  height: 0; /* ✅ No horizontal scrollbar */
+  height: 0;
 }
 
 .enhanced-timeline::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   border-radius: 2px;
 }
 
 .enhanced-timeline::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: var(--border-strong);
   border-radius: 2px;
 }
 
 .enhanced-timeline::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--ink-muted);
 }
 
 /* Card Text Container - Fixed */

@@ -87,6 +87,7 @@
                   v-for="cat in categoryDistribution"
                   :key="cat.category_id"
                   class="cat-row"
+                  @click="router.push({ path: '/components', query: { search: cat.category_name } })"
                 >
                   <div class="d-flex align-center justify-space-between mb-1">
                     <span class="cat-name">{{ cat.category_name }}</span>
@@ -157,9 +158,6 @@
       </v-row>
     </template>
 
-    <v-snackbar v-model="showError" color="primary" :timeout="4000" location="bottom right">
-      {{ errorMessage }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -168,13 +166,13 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dashboardService from '@/api/services/dashboardService'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useNotification } from '@/composables/useNotification'
 
 const router = useRouter()
 const settingsStore = useSettingsStore()
 
 const loading = ref(true)
-const showError = ref(false)
-const errorMessage = ref('')
+const { error } = useNotification()
 
 const dashboardStats = ref({
   total_components: 0,
@@ -210,7 +208,7 @@ const primaryKpis = computed(() => [
   {
     label: 'Components',
     value: formatNumber(dashboardStats.value.total_components),
-    meta: `Across ${formatNumber(dashboardStats.value.total_categories)} categories`,
+    meta: 'Tracked catalog parts',
     icon: 'mdi-cube-outline',
     to: '/components',
   },
@@ -224,7 +222,7 @@ const primaryKpis = computed(() => [
   {
     label: 'Total Spend',
     value: formatCurrency(dashboardStats.value.total_order_value),
-    meta: `${formatNumber(dashboardStats.value.total_vendors)} vendors`,
+    meta: 'All purchase orders',
     icon: 'mdi-currency-inr',
     to: '/orders',
   },
@@ -258,8 +256,7 @@ const loadDashboard = async () => {
     recentActivity.value = Array.isArray(actsRes) ? actsRes : []
   } catch (err) {
     console.error('Failed to load dashboard:', err)
-    errorMessage.value = 'Failed to load dashboard data'
-    showError.value = true
+    error('Failed to load dashboard data')
   } finally {
     loading.value = false
   }
@@ -398,6 +395,18 @@ onBeforeUnmount(() => {
   margin: 2px 0 0;
 }
 
+.cat-row {
+  cursor: pointer;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 4px;
+  transition: background-color 0.12s ease;
+}
+
+.cat-row:hover {
+  background: var(--bg-canvas);
+}
+
 .cat-name {
   font-size: 13px;
   font-weight: 500;
@@ -414,14 +423,14 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 6px;
   background: var(--bg-subtle);
-  border-radius: 2px;
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  background: var(--ink-primary);
-  border-radius: 2px;
+  background: var(--accent);
+  border-radius: 3px;
   transition: width 0.3s ease;
 }
 
@@ -441,9 +450,9 @@ onBeforeUnmount(() => {
 }
 
 .action-tile:hover {
-  background: var(--ink-primary);
-  border-color: var(--ink-primary);
-  color: var(--bg-surface);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .activity-list {
@@ -494,7 +503,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 32px 16px;
-  color: #71717a;
+  color: var(--ink-muted);
   font-size: 13px;
 }
 

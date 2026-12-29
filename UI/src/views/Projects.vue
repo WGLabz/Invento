@@ -2,49 +2,24 @@
   <v-container fluid class="pa-6">
     <PageHeader
       title="Projects"
-      :subtitle="`Track ${projectStore.totalProjects} builds and YouTube videos`"
+      subtitle="Builds and YouTube videos"
     >
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
+        <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openAddDialog">
           Add project
         </v-btn>
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total projects"
-          :value="projectStore.totalProjects"
-          meta="All builds"
-          icon="mdi-briefcase-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Active"
-          :value="projectStore.activeProjects"
-          meta="In progress"
-          icon="mdi-play-circle-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Completed"
-          :value="projectStore.completedProjects"
-          meta="Finished"
-          icon="mdi-check-circle-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="YouTube"
-          :value="projectStore.youtubeProjects"
-          meta="Video projects"
-          icon="mdi-youtube"
-        />
-      </v-col>
-    </v-row>
+    <div class="inline-stats mb-3">
+      <span class="inline-stat"><strong class="font-mono">{{ projectStore.totalProjects }}</strong> projects</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono text-success">{{ projectStore.activeProjects }}</strong> active</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ projectStore.completedProjects }}</strong> completed</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ projectStore.youtubeProjects }}</strong> YouTube</span>
+    </div>
 
     <DataToolbar
       v-model="searchQuery"
@@ -80,7 +55,7 @@
             <div class="proj-card pa-4 h-100 d-flex flex-column" @click="goToDetail(proj)">
               <div class="d-flex align-start justify-space-between ga-2 mb-3">
                 <div class="proj-icon flex-shrink-0">
-                  <v-icon size="16" color="#09090b">
+                  <v-icon size="16">
                     {{ proj.is_yt_project ? 'mdi-youtube' : 'mdi-briefcase-outline' }}
                   </v-icon>
                 </div>
@@ -104,7 +79,7 @@
       </div>
 
       <!-- List view -->
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Project</th>
@@ -153,9 +128,6 @@
       @saved="handleSaved"
     />
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -164,13 +136,13 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectStore } from '@/stores/projectStore'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import ProjectFormDialog from '@/components/dialogs/ProjectFormDialog.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useNotification } from '@/composables/useNotification'
 
 const router = useRouter()
 const projectStore = useProjectStore()
@@ -184,8 +156,7 @@ const viewMode = ref('grid')
 const formDialog = ref(false)
 const formMode = ref('add')
 const selectedProject = ref(null)
-const showSnackbar = ref(false)
-const snackbarText = ref('')
+const { success } = useNotification()
 
 const projects = computed(() => projectStore.projects)
 const totalPages = computed(() => Math.max(1, Math.ceil((projectStore.totalItems || 0) / itemsPerPage.value)))
@@ -220,8 +191,7 @@ const openAddDialog = () => {
 
 const handleSaved = async () => {
   formDialog.value = false
-  snackbarText.value = 'Project saved'
-  showSnackbar.value = true
+  success('Project saved')
   await loadProjects()
 }
 
@@ -230,23 +200,23 @@ onMounted(loadProjects)
 
 <style scoped>
 .proj-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--bg-surface);
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 
 .proj-card:hover {
-  border-color: #a1a1aa;
+  border-color: var(--border-strong);
 }
 
 .proj-icon {
   width: 32px;
   height: 32px;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 4px;
-  background: #fafafa;
+  background: var(--bg-canvas);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,13 +225,13 @@ onMounted(loadProjects)
 .proj-title {
   font-size: 14px;
   font-weight: 600;
-  color: #09090b;
+  color: var(--ink-primary);
   margin-bottom: 4px;
 }
 
 .proj-desc {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -274,6 +244,6 @@ onMounted(loadProjects)
 }
 
 .border-top-hairline {
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid var(--border-hairline);
 }
 </style>

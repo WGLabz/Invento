@@ -15,7 +15,7 @@ const stockServiceAdapter = {
 export const useStockStore = defineStore("stock", () => {
   const baseStore = useBaseStore("StockStore", stockServiceAdapter, {
     cacheTimeout: 5 * 60 * 1000,
-    defaultItemsPerPage: 10,
+    defaultItemsPerPage: 25,
     itemName: "stock",
     pluralItemName: "stocks",
   });

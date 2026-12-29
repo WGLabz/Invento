@@ -2,52 +2,27 @@
   <v-container fluid class="pa-6">
     <PageHeader
       title="Storage Boxes"
-      :subtitle="`Manage ${boxStore.totalBoxes} physical containers and labels`"
+      subtitle="Physical containers and QR labels"
     >
       <template #actions>
-        <v-btn variant="outlined" prepend-icon="mdi-printer-outline" :to="{ name: 'BoxLabelsPrint' }">
+        <v-btn variant="outlined" size="small" prepend-icon="mdi-printer-outline" :to="{ name: 'BoxLabelsPrint' }">
           Print labels
         </v-btn>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openAddDialog">
+        <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openAddDialog">
           Add box
         </v-btn>
       </template>
     </PageHeader>
 
-    <v-row dense class="mb-5">
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Total boxes"
-          :value="boxStore.totalBoxes"
-          meta="Storage containers"
-          icon="mdi-package-variant-closed"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="In use"
-          :value="boxStore.activeBoxes"
-          meta="Holding items"
-          icon="mdi-check-circle-outline"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Empty"
-          :value="boxStore.emptyBoxes"
-          meta="Available space"
-          icon="mdi-package-variant"
-        />
-      </v-col>
-      <v-col cols="6" md="3">
-        <KpiCard
-          label="Components"
-          :value="boxStore.totalComponents"
-          meta="Stored in boxes"
-          icon="mdi-cube-outline"
-        />
-      </v-col>
-    </v-row>
+    <div class="inline-stats mb-3">
+      <span class="inline-stat"><strong class="font-mono">{{ boxStore.totalBoxes }}</strong> boxes</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono text-success">{{ boxStore.activeBoxes }}</strong> in use</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ boxStore.emptyBoxes }}</strong> empty</span>
+      <span class="inline-sep" />
+      <span class="inline-stat"><strong class="font-mono">{{ boxStore.totalComponents }}</strong> components</span>
+    </div>
 
     <DataToolbar
       v-model="searchQuery"
@@ -95,11 +70,11 @@
               </div>
 
               <div class="box-title text-truncate" :title="box.box_label">{{ box.box_label }}</div>
-              <div class="box-code tabular-nums mb-3">{{ box.box_code || `BOX-${box.box_id}` }}</div>
+              <div class="box-code font-mono mb-3">{{ box.box_code || `BOX-${box.box_id}` }}</div>
 
               <div class="d-flex align-center justify-space-between pt-2 mt-auto border-top-hairline">
                 <span class="text-caption text-medium-emphasis tabular-nums">
-                  {{ box.component_count || 0 }} items
+                  {{ box.component_count || 0 }} {{ (box.component_count || 0) === 1 ? 'item' : 'items' }}
                 </span>
                 <div class="d-flex ga-1">
                   <v-btn size="x-small" variant="text" icon="mdi-pencil-outline" :aria-label="`Edit ${box.box_label}`" title="Edit" @click="openEditDialog(box)" />
@@ -112,7 +87,7 @@
       </div>
 
       <!-- List view -->
-      <v-table v-else density="comfortable">
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Box Label</th>
@@ -163,9 +138,6 @@
       @confirm="confirmDelete"
     />
 
-    <v-snackbar v-model="showSnackbar" color="primary" :timeout="3000" location="bottom right">
-      {{ snackbarText }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -174,7 +146,6 @@ import { ref, computed, watch, onMounted } from 'vue'
 import QRCode from 'qrcode'
 import { useBoxStore } from '@/stores/boxStore'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import KpiCard from '@/components/ui/KpiCard.vue'
 import DataToolbar from '@/components/ui/DataToolbar.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -182,6 +153,7 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import BoxFormDialog from '@/components/dialogs/BoxFormDialog.vue'
 import DeleteConfirmDialog from '@/components/dialogs/DeleteConfirmDialog.vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useNotification } from '@/composables/useNotification'
 
 const boxStore = useBoxStore()
 const settingsStore = useSettingsStore()
@@ -211,8 +183,7 @@ const formDialog = ref(false)
 const formMode = ref('add')
 const deleteDialog = ref(false)
 const selectedBox = ref(null)
-const showSnackbar = ref(false)
-const snackbarText = ref('')
+const { success, error } = useNotification()
 
 const boxes = computed(() => boxStore.boxes)
 watch(boxes, ensureQrCodes, { immediate: true })
@@ -249,8 +220,7 @@ const openDeleteDialog = (box) => {
 
 const handleSaved = async () => {
   formDialog.value = false
-  snackbarText.value = formMode.value === 'add' ? 'Box added' : 'Box updated'
-  showSnackbar.value = true
+  success(formMode.value === 'add' ? 'Box added' : 'Box updated')
   await loadBoxes()
 }
 
@@ -259,12 +229,10 @@ const confirmDelete = async () => {
   try {
     await boxStore.deleteBox(selectedBox.value.box_id)
     deleteDialog.value = false
-    snackbarText.value = 'Box deleted'
-    showSnackbar.value = true
+    success('Box deleted')
     await loadBoxes()
   } catch (err) {
-    snackbarText.value = err.message || 'Failed to delete box'
-    showSnackbar.value = true
+    error(err.message || 'Failed to delete box')
   }
 }
 
@@ -273,20 +241,20 @@ onMounted(loadBoxes)
 
 <style scoped>
 .box-card {
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--bg-surface);
   transition: border-color 0.15s ease;
 }
 
 .box-card:hover {
-  border-color: #a1a1aa;
+  border-color: var(--border-strong);
 }
 
 .qr-thumb {
   width: 52px;
   height: 52px;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-hairline);
   border-radius: 4px;
   background: #fafafa;
   display: flex;
@@ -304,15 +272,15 @@ onMounted(loadBoxes)
 .box-title {
   font-size: 14px;
   font-weight: 600;
-  color: #09090b;
+  color: var(--ink-primary);
 }
 
 .box-code {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ink-muted);
 }
 
 .border-top-hairline {
-  border-top: 1px solid #f4f4f5;
+  border-top: 1px solid var(--border-hairline);
 }
 </style>

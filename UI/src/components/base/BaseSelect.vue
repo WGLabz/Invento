@@ -1,5 +1,5 @@
 <template>
-  <v-select
+  <v-autocomplete
     v-bind="selectProps"
     :class="['base-select', { 'base-select--error': error }]"
     v-on="selectEvents"
@@ -7,7 +7,7 @@
     <template v-for="(_, slot) in $slots" :key="`slot-${slot}`" #[slot]="slotProps">
       <slot :name="slot" v-bind="slotProps" />
     </template>
-  </v-select>
+  </v-autocomplete>
 </template>
 
 <script setup>

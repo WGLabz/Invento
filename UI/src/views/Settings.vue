@@ -48,10 +48,10 @@
                   </div>
                 </div>
                 <v-switch
-                  v-model="settingsStore.darkMode"
+                  :model-value="settingsStore.darkMode"
                   color="primary"
                   hide-details
-                  @change="handleDarkModeToggle"
+                  @update:model-value="handleDarkModeToggle"
                 ></v-switch>
               </div>
             </div>
@@ -71,10 +71,10 @@
                   </div>
                 </div>
                 <v-switch
-                  v-model="settingsStore.compactMode"
+                  :model-value="settingsStore.compactMode"
                   color="primary"
                   hide-details
-                  @change="settingsStore.toggleCompactMode"
+                  @update:model-value="settingsStore.toggleCompactMode"
                 ></v-switch>
               </div>
             </div>
@@ -369,18 +369,6 @@
       </v-card>
     </v-dialog>
 
-    <!-- Success Snackbar -->
-    <v-snackbar
-      v-model="showSuccessSnackbar"
-      :timeout="3000"
-      color="success"
-      location="top right"
-    >
-      <div class="d-flex align-center">
-        <v-icon class="mr-2">mdi-check-circle</v-icon>
-        {{ successMessage }}
-      </div>
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -389,14 +377,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useTheme } from 'vuetify'
 import { useSettingsStore } from '@/stores/settingsStore'
 import apiClient from '@/api/config'
+import { useNotification } from '@/composables/useNotification'
 
 const theme = useTheme()
 const settingsStore = useSettingsStore()
 
 const appVersion = ref('0.2.3')
+const { success: showSuccess } = useNotification()
 const showResetDialog = ref(false)
-const showSuccessSnackbar = ref(false)
-const successMessage = ref('')
 const apiKeyInput = ref(typeof localStorage !== 'undefined' ? (localStorage.getItem('invento_api_key') || '') : '')
 
 onMounted(async () => {
@@ -448,6 +436,7 @@ const copyText = async (text, msg) => {
 
 // Handle dark mode toggle
 const handleDarkModeToggle = () => {
+  settingsStore.toggleDarkMode()
   theme.global.name.value = settingsStore.darkMode ? 'dark' : 'light'
   showSuccess('Theme updated successfully')
 }
@@ -458,11 +447,6 @@ const handleReset = () => {
   theme.global.name.value = 'light'
   showResetDialog.value = false
   showSuccess('Settings reset to defaults')
-}
-
-const showSuccess = (message) => {
-  successMessage.value = message
-  showSuccessSnackbar.value = true
 }
 </script>
 

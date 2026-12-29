@@ -1,13 +1,13 @@
 <template>
   <v-card
     class="kpi-card px-3 py-2"
-    :class="{ 'kpi-card--clickable': !!to, 'kpi-card--active': active }"
+    :class="{ 'kpi-card--clickable': !!to || clickable, 'kpi-card--active': active }"
     elevation="0"
     @click="$emit('click')"
   >
     <div class="d-flex align-center justify-space-between mb-1">
       <span class="kpi-label">{{ label }}</span>
-      <v-icon v-if="icon" size="14" color="#71717a">{{ icon }}</v-icon>
+      <v-icon v-if="icon" size="14" class="kpi-icon">{{ icon }}</v-icon>
     </div>
     <div class="kpi-value tabular-nums">{{ value }}</div>
     <div v-if="meta" class="kpi-meta">{{ meta }}</div>
@@ -21,6 +21,7 @@ defineProps({
   meta: { type: String, default: '' },
   icon: { type: String, default: '' },
   to: { type: [String, Object], default: null },
+  clickable: { type: Boolean, default: false },
   active: { type: Boolean, default: false },
 })
 
@@ -60,6 +61,10 @@ defineEmits(['click'])
   letter-spacing: -0.025em;
   color: var(--ink-primary);
   line-height: 1.15;
+}
+
+.kpi-icon {
+  color: var(--ink-muted);
 }
 
 .kpi-meta {

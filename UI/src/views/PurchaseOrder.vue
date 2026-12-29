@@ -1,250 +1,265 @@
 <template>
-  <v-container fluid class="pa-6 create-order-page">
-    <!-- Page Header -->
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
-          <div class="d-flex align-center ga-4">
-            <v-avatar size="48" color="primary" class="header-avatar">
-              <v-icon size="28">mdi-cart-plus</v-icon>
-            </v-avatar>
-            <div>
-              <h1 class="text-h4 font-weight-bold mb-1">Create Purchase Order</h1>
-              <p class="text-body-2 text-medium-emphasis mb-0">
-                Add new component purchase to inventory
-              </p>
-            </div>
-          </div>
-          <v-btn variant="outlined" prepend-icon="mdi-arrow-left" @click="goBack" rounded="0">
-            Back to Orders
-          </v-btn>
-        </div>
-      </v-col>
-    </v-row>
+  <v-container fluid class="create-order-page">
+    <div class="d-flex align-end justify-space-between flex-wrap ga-2 mb-3">
+      <div>
+        <v-btn variant="text" size="small" density="compact" prepend-icon="mdi-arrow-left" class="px-0 mb-1 text-medium-emphasis" @click="goBack">
+          Back to Orders
+        </v-btn>
+        <h1 class="page-title">Create Purchase Order</h1>
+        <p class="page-subtitle">Record a component purchase and update inventory stock</p>
+      </div>
+    </div>
 
     <v-form ref="orderForm" v-model="valid" @submit.prevent="handleSubmit" lazy-validation>
-      <!-- Order Information Card -->
-      <v-card elevation="0" class="content-card mb-4" rounded="lg">
-        <v-card-title class="pa-4 bg-grey-lighten-5">
-          <div class="d-flex align-center ga-2">
-            <v-icon size="20" color="primary">mdi-information</v-icon>
-            <span class="text-subtitle-1 font-weight-bold">Order Information</span>
-          </div>
-        </v-card-title>
-        <v-divider />
-        <v-card-text class="pa-4">
-          <v-row>
-            <!-- Vendor Selection -->
-            <v-col cols="12" md="6">
-              <div class="d-flex ga-2 align-center">
-                <v-autocomplete v-model="form.vendor_id" :items="vendors" item-title="vendor_name"
-                  item-value="vendor_id" label="Select Vendor *" :loading="vendorStore.loading"
-                  :rules="[v => !!v || 'Vendor is required']" variant="outlined" density="comfortable" clearable
-                  style="flex: 1" placeholder="Choose a vendor..." hide-details="auto">
-                  <template #prepend-inner>
-                    <v-icon size="20" color="primary">mdi-account-group</v-icon>
-                  </template>
+      <div class="po-layout">
+        <!-- Main Left Column: Items + Notes -->
+        <div class="d-flex flex-column ga-3 min-w-0">
+          <v-card elevation="0" class="content-card">
+            <div class="d-flex align-center justify-space-between px-3 py-2 po-card-header border-bottom-hairline">
+              <div class="d-flex align-center ga-2">
+                <v-icon size="16" color="primary">mdi-cart-outline</v-icon>
+                <span class="text-body-2 font-weight-semibold">Order Items</span>
+                <span class="text-caption text-medium-emphasis font-mono">({{ form.items.length }})</span>
+              </div>
+              <v-btn color="primary" size="small" density="compact" prepend-icon="mdi-plus" @click="addOrderItem">
+                Add item
+              </v-btn>
+            </div>
 
+            <div class="pa-3">
+              <div v-if="form.items.length === 0" class="empty-state">
+                <v-icon size="32" class="text-medium-emphasis">mdi-cart-outline</v-icon>
+                <p class="text-body-2 font-weight-medium mt-2 mb-1">No items added</p>
+                <p class="text-caption text-medium-emphasis mb-3">Start adding components to your purchase order</p>
+                <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="addOrderItem">
+                  Add first item
+                </v-btn>
+              </div>
+
+              <div v-else class="d-flex flex-column ga-2">
+                <div class="po-item-head">
+                  <span>Component</span>
+                  <span>Qty</span>
+                  <span>Unit Cost</span>
+                  <span>Total</span>
+                  <span />
+                </div>
+
+                <div v-for="(item, i) in form.items" :key="i" class="po-item-row">
+                  <div class="d-flex ga-1 align-center min-w-0">
+                    <v-autocomplete
+                      v-model="item.id"
+                      :items="components"
+                      item-title="name"
+                      item-value="id"
+                      :loading="stockStore.loading"
+                      :rules="[v => !!v || 'Required']"
+                      variant="outlined"
+                      density="compact"
+                      clearable
+                      placeholder="Select component..."
+                      hide-details="auto"
+                      class="flex-1-1 min-w-0"
+                      @update:model-value="val => onComponentChange(val, i)"
+                    >
+                      <template #item="{ props, item }">
+                        <v-list-item v-bind="props">
+                          <template #prepend>
+                            <v-avatar size="28" rounded="sm" class="comp-thumb">
+                              <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
+                              <v-icon v-else size="16">mdi-chip</v-icon>
+                            </v-avatar>
+                          </template>
+                          <v-list-item-subtitle class="text-caption">
+                            {{ item.raw.category_name }}
+                          </v-list-item-subtitle>
+                        </v-list-item>
+                      </template>
+                      <template #selection="{ item }">
+                        <div class="d-flex align-center ga-2 min-w-0">
+                          <v-avatar size="20" rounded="sm" class="comp-thumb flex-shrink-0">
+                            <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
+                            <v-icon v-else size="12">mdi-chip</v-icon>
+                          </v-avatar>
+                          <span class="text-truncate">{{ item.raw.name }}</span>
+                        </div>
+                      </template>
+                    </v-autocomplete>
+                    <v-btn
+                      icon="mdi-plus"
+                      variant="outlined"
+                      size="x-small"
+                      :aria-label="`Add component for item ${i + 1}`"
+                      title="Create new component"
+                      @click="openComponentDialog(i)"
+                    />
+                  </div>
+
+                  <v-text-field
+                    v-model.number="item.quantity"
+                    type="number"
+                    min="1"
+                    :rules="[v => v > 0 || '> 0']"
+                    variant="outlined"
+                    density="compact"
+                    hide-details="auto"
+                    aria-label="Quantity"
+                    @input="calculateFromQuantityOrUnitCost(i)"
+                  />
+
+                  <v-text-field
+                    v-model.number="item.unit_cost"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    :rules="[v => v >= 0 || '>= 0']"
+                    variant="outlined"
+                    density="compact"
+                    prefix="₹"
+                    hide-details="auto"
+                    aria-label="Unit cost"
+                    @input="calculateFromQuantityOrUnitCost(i)"
+                  />
+
+                  <v-text-field
+                    v-model.number="item.total"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    variant="outlined"
+                    density="compact"
+                    prefix="₹"
+                    hide-details="auto"
+                    aria-label="Line total"
+                    @input="calculateFromTotal(i)"
+                  />
+
+                  <v-btn
+                    icon="mdi-delete-outline"
+                    color="error"
+                    size="x-small"
+                    variant="text"
+                    :aria-label="`Remove item ${i + 1}`"
+                    title="Remove item"
+                    :disabled="form.items.length === 1"
+                    @click="removeOrderItem(i)"
+                  />
+                </div>
+              </div>
+            </div>
+          </v-card>
+
+          <v-card elevation="0" class="content-card">
+            <div class="px-3 py-2 po-card-header border-bottom-hairline text-body-2 font-weight-semibold">
+              Notes
+            </div>
+            <div class="pa-3">
+              <v-textarea
+                v-model="form.notes"
+                rows="2"
+                variant="outlined"
+                density="compact"
+                placeholder="Optional invoice number, shipping info, or order notes..."
+                counter
+                maxlength="500"
+                hide-details="auto"
+              />
+            </div>
+          </v-card>
+        </div>
+
+        <!-- Sticky Right Sidebar: Vendor, Date, Summary & Save -->
+        <v-card elevation="0" class="content-card po-sidebar">
+          <div class="px-3 py-2 po-card-header border-bottom-hairline text-body-2 font-weight-semibold">
+            Order Details
+          </div>
+          <div class="pa-3 d-flex flex-column ga-3">
+            <div>
+              <label class="po-field-label">Vendor *</label>
+              <div class="d-flex ga-1 align-center">
+                <v-autocomplete
+                  v-model="form.vendor_id"
+                  :items="vendors"
+                  item-title="vendor_name"
+                  item-value="vendor_id"
+                  :loading="vendorStore.loading"
+                  :rules="[v => !!v || 'Vendor is required']"
+                  variant="outlined"
+                  density="compact"
+                  clearable
+                  placeholder="Choose vendor..."
+                  hide-details="auto"
+                  class="flex-1-1 min-w-0"
+                >
                   <template #item="{ props, item }">
                     <v-list-item v-bind="props">
                       <template #prepend>
-                        <v-avatar size="32">
+                        <v-avatar size="26" class="comp-thumb">
                           <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
-                          <v-icon v-else size="18">mdi-account</v-icon>
+                          <v-icon v-else size="14">mdi-store-outline</v-icon>
                         </v-avatar>
                       </template>
                     </v-list-item>
                   </template>
-
-                  <template #selection="{ item }">
-                    <div class="d-flex align-center ga-2">
-                      <v-avatar size="24">
-                        <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
-                        <v-icon v-else size="14">mdi-account</v-icon>
-                      </v-avatar>
-                      <span>{{ item.raw.vendor_name }}</span>
-                    </div>
-                  </template>
                 </v-autocomplete>
-
-                <v-btn icon="mdi-plus" color="primary" aria-label="Add vendor" title="Add vendor" @click="openVendorDialog" rounded="0" density="comfortable" />
+                <v-btn
+                  icon="mdi-plus"
+                  variant="outlined"
+                  size="x-small"
+                  aria-label="Add vendor"
+                  title="Add vendor"
+                  @click="openVendorDialog"
+                />
               </div>
-            </v-col>
-
-            <!-- Order Date -->
-            <v-col cols="12" md="6">
-              <v-text-field v-model="form.order_date" label="Purchase Date *" type="date"
-                :rules="[v => !!v || 'Date is required']" variant="outlined" density="compact"
-                :max="new Date().toISOString().split('T')[0]" hide-details="auto" />
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
-
-      <!-- Order Items Card -->
-      <v-card elevation="0" class="content-card mb-4" rounded="lg">
-        <v-card-title class="pa-4 bg-grey-lighten-5">
-          <div class="d-flex align-center justify-space-between">
-            <div class="d-flex align-center ga-2">
-              <v-icon size="20" color="primary">mdi-cart</v-icon>
-              <span class="text-subtitle-1 font-weight-bold">Order Items</span>
             </div>
-            <v-btn color="primary" prepend-icon="mdi-plus" @click="addOrderItem" rounded="0">
-              Add Item
+
+            <div>
+              <label class="po-field-label">Purchase Date *</label>
+              <v-text-field
+                v-model="form.order_date"
+                type="date"
+                :rules="[v => !!v || 'Date is required']"
+                variant="outlined"
+                density="compact"
+                :max="new Date().toISOString().split('T')[0]"
+                hide-details="auto"
+              />
+            </div>
+
+            <v-divider />
+
+            <div class="d-flex flex-column ga-2">
+              <div class="summary-row">
+                <span class="text-caption text-medium-emphasis">Line items</span>
+                <span class="text-body-2 font-mono font-weight-medium">{{ form.items.length }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="text-caption text-medium-emphasis">Total quantity</span>
+                <span class="text-body-2 font-mono font-weight-medium">{{ totalQuantity }}</span>
+              </div>
+              <v-divider class="my-1" />
+              <div class="summary-row">
+                <span class="text-body-2 font-weight-semibold">Grand total</span>
+                <span class="text-h6 font-mono font-weight-bold text-primary">
+                  {{ formatCurrency(grandTotal) }}
+                </span>
+              </div>
+            </div>
+
+            <v-btn
+              block
+              color="primary"
+              type="submit"
+              :loading="saving"
+              :disabled="!valid || form.items.length === 0"
+              prepend-icon="mdi-check"
+            >
+              Save Purchase Order
             </v-btn>
+            <v-btn block variant="outlined" size="small" @click="goBack">Cancel</v-btn>
           </div>
-        </v-card-title>
-        <v-divider />
-        <v-card-text class="pa-4">
-          <!-- Empty state -->
-          <div v-if="form.items.length === 0" class="empty-state">
-            <v-icon size="64" color="grey-lighten-2">mdi-cart-outline</v-icon>
-            <p class="text-h6 text-medium-emphasis mt-4 mb-2">No Items Added</p>
-            <p class="text-body-2 text-medium-emphasis mb-4">
-              Start adding components to your purchase order
-            </p>
-            <v-btn color="primary" prepend-icon="mdi-plus" @click="addOrderItem" rounded="0">
-              Add First Item
-            </v-btn>
-          </div>
-
-          <!-- Item rows -->
-          <div v-else>
-            <v-row v-for="(item, i) in form.items" :key="i" class="mb-3 order-item-row align-center">
-              <!-- Component Selection -->
-              <v-col cols="12" md="5">
-                <div class="d-flex ga-2 align-center">
-                  <v-autocomplete v-model="item.id" :items="components" item-title="name" item-value="id"
-                    label="Component *" :loading="stockStore.loading" :rules="[v => !!v || 'Component required']"
-                    variant="outlined" density="comfortable" clearable style="flex: 1" placeholder="Select component..."
-                    @update:model-value="val => onComponentChange(val, i)" hide-details="auto">
-                    <template #prepend-inner>
-                      <v-icon size="20" color="primary">mdi-chip</v-icon>
-                    </template>
-
-                    <template #item="{ props, item }">
-                      <v-list-item v-bind="props">
-                        <template #prepend>
-                          <v-avatar size="32" rounded="lg">
-                            <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
-                            <v-icon v-else size="18">mdi-chip</v-icon>
-                          </v-avatar>
-                        </template>
-                        <v-list-item-subtitle class="text-caption">
-                          {{ item.raw.category_name }}
-                        </v-list-item-subtitle>
-                      </v-list-item>
-                    </template>
-
-                    <template #selection="{ item }">
-                      <div class="d-flex align-center ga-2">
-                        <v-avatar size="24" rounded="lg">
-                          <v-img v-if="item.raw.filename" :src="item.raw.filename" cover />
-                          <v-icon v-else size="14">mdi-chip</v-icon>
-                        </v-avatar>
-                        <span class="text-truncate">{{ item.raw.name }}</span>
-                      </div>
-                    </template>
-                  </v-autocomplete>
-
-                  <v-btn icon="mdi-plus" color="primary" :aria-label="`Add component for item ${i + 1}`" title="Add component" @click="openComponentDialog(i)" rounded="0"
-                    density="comfortable" />
-                </div>
-              </v-col>
-
-              <!-- Quantity -->
-              <v-col cols="6" md="2">
-                <v-text-field v-model.number="item.quantity" label="Quantity *" type="number" min="1"
-                  :rules="[v => v > 0 || 'Quantity must be > 0']" variant="outlined" density="comfortable"
-                  @input="calculateFromQuantityOrUnitCost(i)" hide-details="auto">
-                  <template #prepend-inner>
-                    <v-icon size="20" color="primary">mdi-counter</v-icon>
-                  </template>
-                </v-text-field>
-              </v-col>
-
-              <!-- Unit Cost -->
-              <v-col cols="6" md="2">
-                <v-text-field v-model.number="item.unit_cost" label="Unit Cost *" type="number" min="0" step="0.01"
-                  :rules="[v => v >= 0 || 'Cost must be >= 0']" variant="outlined" density="compact" prefix="₹"
-                  @input="calculateFromQuantityOrUnitCost(i)" hide-details="auto" />
-              </v-col>
-
-              <!-- Total - Editable -->
-              <v-col cols="9" md="2">
-                <v-text-field v-model.number="item.total" label="Total *" type="number" min="0" step="0.01"
-                  variant="outlined" density="compact" prefix="₹" @input="calculateFromTotal(i)"
-                  hide-details="auto" />
-              </v-col>
-
-              <!-- Delete button -->
-              <v-col cols="3" md="1" class="d-flex justify-center">
-                <v-btn icon="mdi-delete" color="error" :aria-label="`Remove item ${i + 1}`" title="Remove item" :disabled="form.items.length === 1" @click="removeOrderItem(i)"
-                  rounded="0" variant="text" density="comfortable" />
-              </v-col>
-
-              <v-col v-if="i < form.items.length - 1" cols="12">
-                <v-divider class="my-2" />
-              </v-col>
-            </v-row>
-          </div>
-        </v-card-text>
-      </v-card>
-
-      <!-- Order Summary Card -->
-      <v-card elevation="0" class="content-card mb-4" rounded="lg">
-        <v-card-title class="pa-4 bg-grey-lighten-5">
-          <div class="d-flex align-center ga-2">
-            <v-icon size="20" color="primary">mdi-calculator</v-icon>
-            <span class="text-subtitle-1 font-weight-bold">Order Summary</span>
-          </div>
-        </v-card-title>
-        <v-divider />
-        <v-card-text class="pa-4">
-          <v-row>
-            <v-col cols="12" md="8">
-              <v-textarea v-model="form.notes" label="Order Notes (Optional)" rows="4" variant="outlined"
-                density="comfortable" placeholder="Add any additional notes about this order..." counter maxlength="500"
-                hide-details="auto">
-                <template #prepend-inner>
-                  <v-icon size="20" color="primary">mdi-note-text</v-icon>
-                </template>
-              </v-textarea>
-            </v-col>
-            <v-col cols="12" md="4">
-              <v-card color="primary" variant="tonal" elevation="0" class="summary-card" rounded="lg">
-                <v-card-text class="pa-4">
-                  <div class="summary-row">
-                    <span class="text-body-2">Total Items:</span>
-                    <v-chip size="small" color="primary">{{ form.items.length }}</v-chip>
-                  </div>
-                  <div class="summary-row">
-                    <span class="text-body-2">Total Quantity:</span>
-                    <v-chip size="small" color="primary">{{ totalQuantity }}</v-chip>
-                  </div>
-                  <v-divider class="my-3" />
-                  <div class="summary-row">
-                    <span class="text-h6 font-weight-bold">Grand Total:</span>
-                    <span class="text-h6 font-weight-bold text-primary">
-                      {{ formatCurrency(grandTotal) }}
-                    </span>
-                  </div>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
-
-      <!-- Action Buttons -->
-      <v-card elevation="0" class="content-card" rounded="lg">
-        <v-card-actions class="pa-4 justify-end ga-3">
-          <v-btn color="primary" type="submit" :loading="saving" :disabled="!valid || form.items.length === 0"
-            prepend-icon="mdi-check" rounded="0">
-            Save Purchase Order
-          </v-btn>
-        </v-card-actions>
-      </v-card>
+        </v-card>
+      </div>
     </v-form>
 
     <!-- Dialogs -->
@@ -263,7 +278,7 @@
       icon="mdi-cart-check" color="primary" confirm-text="Create Order" cancel-text="Review Order"
       @confirm="handleConfirmSave">
       <template #details>
-        <v-card variant="tonal" color="primary" class="mt-4" rounded="lg">
+        <v-card variant="tonal" color="primary" class="mt-4">
           <v-card-text class="pa-4">
             <div class="d-flex justify-space-between mb-2">
               <span class="text-body-2">Vendor:</span>
@@ -590,72 +605,95 @@ onMounted(async () => {
 
 <style scoped>
 .create-order-page {
-  background: #fafafa;
-  min-height: 100vh;
+  background: var(--bg-canvas);
 }
 
-.header-avatar {
-  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
-  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.3);
+.po-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .po-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.po-sidebar {
+  position: sticky;
+  top: 56px;
+}
+
+.po-card-header {
+  background: var(--bg-canvas);
+}
+
+.border-bottom-hairline {
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .content-card {
-  border: 1px solid #e4e4e7;
-  background: white;
-  transition: box-shadow 0.2s ease;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
 }
 
-.content-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+.po-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+.po-item-head,
+.po-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px 108px 108px 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+.po-item-head {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding: 0 2px;
+}
+
+@media (max-width: 960px) {
+  .po-item-head {
+    display: none;
+  }
+
+  .po-item-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
 }
 
 .empty-state {
   text-align: center;
-  padding: 48px 20px;
-}
-
-.order-item-row {
-  transition: all 0.2s ease;
-  padding: 8px;
-  border-radius: 8px;
-}
-
-.order-item-row:hover {
-  background: rgba(17, 17, 17, 0.03);
-}
-
-.summary-card {
-  border: 2px solid rgba(17, 17, 17, 0.2);
+  padding: 28px 16px;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
 }
 
-.summary-row:last-child {
-  margin-bottom: 0;
+.min-w-0 {
+  min-width: 0;
 }
 
-/* Ensure all icons are visible */
 :deep(.v-icon) {
   opacity: 1;
-}
-
-/* Button and field height consistency */
-:deep(.v-btn) {
-  height: 40px !important;
-}
-
-:deep(.v-field__input) {
-  min-height: 40px;
-}
-
-@media (max-width: 600px) {
-  .create-order-page {
-    padding: 16px !important;
-  }
 }
 </style>
